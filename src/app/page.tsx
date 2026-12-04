@@ -102,6 +102,123 @@ const tickerItems = [
   "POSTGRESQL / SUPABASE",
 ];
 
+type SecurityPreviewProps = {
+  variant: "verified" | "blocked";
+};
+
+function SecurityPreviewCard({ variant }: SecurityPreviewProps) {
+  const isBlocked = variant === "blocked";
+  const Icon = isBlocked ? ShieldAlert : ShieldCheck;
+
+  return (
+    <div
+      className={cn(
+        "flex h-full w-full flex-col justify-between",
+        isBlocked ? "bg-ink text-white" : "bg-white text-ink",
+      )}
+    >
+      <div
+        className={cn(
+          "flex items-center justify-between gap-3 border-b-2 border-ink px-4 py-3 sm:px-6",
+          isBlocked ? "bg-lime text-ink" : "bg-ink text-white",
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <Icon
+            className={cn("h-4 w-4", !isBlocked && "text-lime")}
+            aria-hidden="true"
+          />
+          <p className="font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
+            {isBlocked ? "Proteksi Anti-IDOR" : "Akses terverifikasi"}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold",
+            isBlocked
+              ? "bg-ink text-lime"
+              : "border border-ink bg-lime text-ink",
+          )}
+        >
+          {isBlocked ? "403 FORBIDDEN" : "200 OK"}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p
+              className={cn(
+                "font-mono text-[10px] font-bold tracking-[0.2em] uppercase",
+                isBlocked ? "text-white/50" : "text-ink/45",
+              )}
+            >
+              {isBlocked ? "Isolasi server" : "ParentStudent"}
+            </p>
+            <p className="mt-1 font-display text-2xl leading-none sm:text-3xl">
+              {isBlocked ? "Akses ditolak." : "Anak tertaut."}
+            </p>
+          </div>
+          <span
+            className={cn(
+              "rounded-lg border-2 bg-brand px-2.5 py-1 font-mono text-xs font-bold text-ink",
+              isBlocked ? "border-white/25" : "border-ink shadow-brutal-sm",
+            )}
+          >
+            {isBlocked ? "403" : "R1-5A"}
+          </span>
+        </div>
+
+        <div
+          className={cn(
+            "rounded-xl p-3 font-mono text-[11px] leading-5 sm:p-3.5 sm:leading-6",
+            isBlocked
+              ? "border border-white/20 bg-white/10"
+              : "border-2 border-ink bg-cream shadow-brutal-sm",
+          )}
+        >
+          <p className={isBlocked ? "text-white/50" : "text-ink/45"}>
+            {isBlocked
+              ? "// ditolak sebelum data diambil"
+              : "// tautan resmi ditemukan"}
+          </p>
+          <p className={cn("font-bold", isBlocked && "text-lime")}>
+            {isBlocked
+              ? "verifyParentAccess(userId, otherId)"
+              : "verifyParentAccess(userId, studentId)"}
+          </p>
+          <p className={isBlocked ? "text-white/80" : "text-ink/70"}>
+            {isBlocked ? "→ false · " : "→ true · "}
+            <span
+              className={cn("font-bold", isBlocked ? "text-white" : "text-ink")}
+            >
+              {isBlocked ? "403" : "Data dikirim"}
+            </span>
+          </p>
+        </div>
+
+        <div
+          className={cn(
+            "flex items-center justify-between border-t border-dashed pt-3 font-mono text-[10px] sm:text-[11px]",
+            isBlocked
+              ? "border-white/20 text-white/60"
+              : "border-t-2 border-ink/15 text-ink/55",
+          )}
+        >
+          <span>
+            {isBlocked ? "Tidak ada kebocoran data" : "JWT · HttpOnly · RBAC"}
+          </span>
+          <span
+            className={cn("font-bold", isBlocked ? "text-lime" : "text-ink")}
+          >
+            {isBlocked ? "TERBLOKIR" : "Arahkan kursor →"}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper">
@@ -123,14 +240,6 @@ export default function Home() {
           <Logo />
 
           <div className="flex items-center gap-3">
-            <Badge variant="lime" className="hidden sm:inline-flex">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ink opacity-40" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-ink" />
-              </span>
-              Tahap 2 selesai
-            </Badge>
-
             <Link
               href="/login"
               className={buttonStyles({ variant: "primary", size: "md" })}
@@ -224,107 +333,8 @@ export default function Home() {
 
           <div className="relative">
             <PixelSwap
-              firstContent={
-                <div className="flex h-full w-full flex-col justify-between bg-white text-ink">
-                  <div className="flex items-center justify-between gap-3 border-b-2 border-ink bg-ink px-4 py-3 text-white sm:px-6">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck
-                        className="h-4 w-4 text-lime"
-                        aria-hidden="true"
-                      />
-                      <p className="font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
-                        Akses terverifikasi
-                      </p>
-                    </div>
-                    <span className="rounded-full border border-ink bg-lime px-2.5 py-0.5 font-mono text-[10px] font-bold text-ink">
-                      200 OK
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-ink/45 uppercase">
-                          ParentStudent
-                        </p>
-                        <p className="mt-1 font-display text-2xl leading-none sm:text-3xl">
-                          Anak tertaut.
-                        </p>
-                      </div>
-                      <span className="rounded-lg border-2 border-ink bg-brand px-2.5 py-1 font-mono text-xs font-bold shadow-brutal-sm">
-                        R1-5A
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border-2 border-ink bg-cream p-3 font-mono text-[11px] leading-5 shadow-brutal-sm sm:p-3.5 sm:leading-6">
-                      <p className="text-ink/45">
-                        {"// tautan resmi ditemukan"}
-                      </p>
-                      <p className="font-bold">
-                        verifyParentAccess(userId, studentId)
-                      </p>
-                      <p className="text-ink/70">
-                        → true · <span className="font-bold text-ink">Data dikirim</span>
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t-2 border-dashed border-ink/15 pt-3 font-mono text-[10px] text-ink/55 sm:text-[11px]">
-                      <span>JWT · HttpOnly · RBAC</span>
-                      <span className="font-bold text-ink">
-                        Arahkan kursor →
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              }
-              secondContent={
-                <div className="flex h-full w-full flex-col justify-between bg-ink text-white">
-                  <div className="flex items-center justify-between gap-3 border-b-2 border-ink bg-lime px-4 py-3 text-ink sm:px-6">
-                    <div className="flex items-center gap-2">
-                      <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-                      <p className="font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
-                        Proteksi Anti-IDOR
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-ink px-2.5 py-0.5 font-mono text-[10px] font-bold text-lime">
-                      403 FORBIDDEN
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-white/50 uppercase">
-                          Isolasi server
-                        </p>
-                        <p className="mt-1 font-display text-2xl leading-none sm:text-3xl">
-                          Akses ditolak.
-                        </p>
-                      </div>
-                      <span className="rounded-lg border-2 border-white/25 bg-brand px-2.5 py-1 font-mono text-xs font-bold text-ink">
-                        403
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-white/20 bg-white/10 p-3 font-mono text-[11px] leading-5 sm:p-3.5 sm:leading-6">
-                      <p className="text-white/50">
-                        {"// ditolak sebelum data diambil"}
-                      </p>
-                      <p className="font-bold text-lime">
-                        verifyParentAccess(userId, otherId)
-                      </p>
-                      <p className="text-white/80">
-                        → false · <span className="font-bold text-white">403</span>
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-dashed border-white/20 pt-3 font-mono text-[10px] text-white/60 sm:text-[11px]">
-                      <span>Tidak ada kebocoran data</span>
-                      <span className="font-bold text-lime">TERBLOKIR</span>
-                    </div>
-                  </div>
-                </div>
-              }
+              firstContent={<SecurityPreviewCard variant="verified" />}
+              secondContent={<SecurityPreviewCard variant="blocked" />}
               pattern="random"
               pixelSize={54}
               pixelRadius={0}
@@ -552,9 +562,6 @@ export default function Home() {
             <span>Next.js 16</span>
             <span>Prisma</span>
             <span>PostgreSQL / Supabase</span>
-            <span className="rounded-full border border-ink/20 px-2 py-0.5">
-              Tahap 2
-            </span>
           </div>
         </div>
       </footer>
