@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, LabelHTMLAttributes } from "react";
+import type { ComponentProps, LabelHTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ export function inputStyles(className?: string) {
 export function Input({
   className,
   ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
+}: ComponentProps<"input">) {
   return <input className={inputStyles(className)} {...props} />;
 }
 

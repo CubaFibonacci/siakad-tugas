@@ -1,4 +1,12 @@
-import { BehaviorCategory, PrismaClient, Role } from "@prisma/client";
+import {
+  AcademicEventType,
+  BehaviorCategory,
+  InvoiceStatus,
+  LecturerIdentifierType,
+  PaymentMethod,
+  PrismaClient,
+  Role,
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 /**
@@ -164,12 +172,14 @@ async function main() {
   const lecturer = await prisma.lecturer.upsert({
     where: { userId: dosenUser.id },
     update: {
-      nidn: "0512038701",
+      identifierType: LecturerIdentifierType.NIDN,
+      identifierNumber: "0512038701",
       nama: "Dr. Rina Kusuma, M.Kom.",
     },
     create: {
       userId: dosenUser.id,
-      nidn: "0512038701",
+      identifierType: LecturerIdentifierType.NIDN,
+      identifierNumber: "0512038701",
       nama: "Dr. Rina Kusuma, M.Kom.",
     },
   });
@@ -315,6 +325,126 @@ async function main() {
       deskripsi: "Tidak menghadiri tiga pertemuan tanpa keterangan.",
     }),
   ]);
+
+  // ── Keuangan demo ───────────────────────────────────────────────────────
+  await prisma.financeInvoice.upsert({
+    where: { id: "seed-invoice-001" },
+    update: {
+      studentId: student1.id,
+      jenis: "UKT",
+      periode: "Ganjil 2026/2027",
+      jumlah: 4500000,
+      jatuhTempo: new Date("2026-09-10T00:00:00+07:00"),
+      status: InvoiceStatus.PAID,
+      jumlahDibayar: 4500000,
+      catatan: "Dibayar melalui virtual account kampus.",
+    },
+    create: {
+      id: "seed-invoice-001",
+      studentId: student1.id,
+      jenis: "UKT",
+      periode: "Ganjil 2026/2027",
+      jumlah: 4500000,
+      jatuhTempo: new Date("2026-09-10T00:00:00+07:00"),
+      status: InvoiceStatus.PAID,
+      jumlahDibayar: 4500000,
+      catatan: "Dibayar melalui virtual account kampus.",
+    },
+  });
+
+  await prisma.financePayment.upsert({
+    where: { id: "seed-payment-001" },
+    update: {
+      invoiceId: "seed-invoice-001",
+      jumlah: 4500000,
+      metode: PaymentMethod.VIRTUAL_ACCOUNT,
+      referensi: "VA-2026-0001",
+      tanggalBayar: new Date("2026-09-02T09:30:00+07:00"),
+    },
+    create: {
+      id: "seed-payment-001",
+      invoiceId: "seed-invoice-001",
+      jumlah: 4500000,
+      metode: PaymentMethod.VIRTUAL_ACCOUNT,
+      referensi: "VA-2026-0001",
+      tanggalBayar: new Date("2026-09-02T09:30:00+07:00"),
+    },
+  });
+
+  await prisma.financeInvoice.upsert({
+    where: { id: "seed-invoice-002" },
+    update: {
+      studentId: student2.id,
+      jenis: "UKT",
+      periode: "Ganjil 2026/2027",
+      jumlah: 4200000,
+      jatuhTempo: new Date("2026-09-10T00:00:00+07:00"),
+      status: InvoiceStatus.UNPAID,
+      jumlahDibayar: 0,
+      catatan: "Menunggu pembayaran mahasiswa.",
+    },
+    create: {
+      id: "seed-invoice-002",
+      studentId: student2.id,
+      jenis: "UKT",
+      periode: "Ganjil 2026/2027",
+      jumlah: 4200000,
+      jatuhTempo: new Date("2026-09-10T00:00:00+07:00"),
+      status: InvoiceStatus.UNPAID,
+      jumlahDibayar: 0,
+      catatan: "Menunggu pembayaran mahasiswa.",
+    },
+  });
+
+  // ── Kalender akademik demo ──────────────────────────────────────────────
+  const academicEvents = [
+    {
+      id: "seed-event-001",
+      judul: "Masa Pengisian KRS",
+      deskripsi: "Pengisian KRS daring melalui portal mahasiswa.",
+      tipe: AcademicEventType.KRS,
+      mulai: new Date("2026-08-03T00:00:00+07:00"),
+      selesai: new Date("2026-08-14T23:59:59+07:00"),
+      lokasi: "Portal SIAKAD",
+    },
+    {
+      id: "seed-event-002",
+      judul: "Ujian Tengah Semester",
+      deskripsi: "Pelaksanaan UTS sesuai jadwal masing-masing program studi.",
+      tipe: AcademicEventType.UTS,
+      mulai: new Date("2026-10-12T00:00:00+07:00"),
+      selesai: new Date("2026-10-23T23:59:59+07:00"),
+      lokasi: "Gedung akademik",
+    },
+    {
+      id: "seed-event-003",
+      judul: "Ujian Akhir Semester",
+      deskripsi: "Pelaksanaan UAS semester ganjil.",
+      tipe: AcademicEventType.UAS,
+      mulai: new Date("2026-12-21T00:00:00+07:00"),
+      selesai: new Date("2027-01-08T23:59:59+07:00"),
+      lokasi: "Gedung akademik",
+    },
+    {
+      id: "seed-event-004",
+      judul: "Libur Natal dan Tahun Baru",
+      deskripsi: "Kegiatan perkuliahan diliburkan.",
+      tipe: AcademicEventType.LIBUR,
+      mulai: new Date("2026-12-24T00:00:00+07:00"),
+      selesai: new Date("2027-01-01T23:59:59+07:00"),
+      lokasi: null,
+    },
+  ];
+
+  await Promise.all(
+    academicEvents.map((event) =>
+      prisma.academicEvent.upsert({
+        where: { id: event.id },
+        update: event,
+        create: event,
+      }),
+    ),
+  );
 
   const [userCount, studentCount, parentCount, linkCount, gradeCount, logCount] =
     await Promise.all([

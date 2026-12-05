@@ -6,6 +6,12 @@ const studentIdSchema = z
   .min(1, "Mahasiswa wajib dipilih.")
   .max(64);
 
+const lecturerIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Dosen wajib dipilih.")
+  .max(64);
+
 const mataKuliahSchema = z
   .string()
   .trim()
@@ -39,6 +45,32 @@ export const createGradeSchema = z
 
 export const updateGradeSchema = z
   .object({
+    mataKuliah: mataKuliahSchema.optional(),
+    nilaiAngka: nilaiAngkaSchema.optional(),
+    semester: semesterSchema.optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Tidak ada perubahan yang dikirim.",
+  });
+
+/**
+ * Admin boleh menentukan dosen pengampu karena tidak terikat sesi dosen.
+ */
+export const createAdminGradeSchema = z
+  .object({
+    studentId: studentIdSchema,
+    lecturerId: lecturerIdSchema,
+    mataKuliah: mataKuliahSchema,
+    nilaiAngka: nilaiAngkaSchema,
+    semester: semesterSchema,
+  })
+  .strict();
+
+export const updateAdminGradeSchema = z
+  .object({
+    studentId: studentIdSchema.optional(),
+    lecturerId: lecturerIdSchema.optional(),
     mataKuliah: mataKuliahSchema.optional(),
     nilaiAngka: nilaiAngkaSchema.optional(),
     semester: semesterSchema.optional(),

@@ -27,8 +27,12 @@ export function uniqueConstraintMessage(error: unknown): string {
   if (fields.some((field) => field.includes("nik"))) {
     return "NIK sudah digunakan.";
   }
-  if (fields.some((field) => field.includes("nidn"))) {
-    return "NIDN sudah digunakan.";
+  if (
+    fields.some(
+      (field) => field.includes("nidn") || field.includes("identifierNumber"),
+    )
+  ) {
+    return "Nomor identitas dosen (NIDN/NIDK) sudah digunakan.";
   }
 
   return "Data unik sudah digunakan.";

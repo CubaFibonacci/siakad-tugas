@@ -1,11 +1,11 @@
-import type { HTMLAttributes } from "react";
+import type { ComponentProps, HTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
 export function Card({
   className,
   ...props
-}: HTMLAttributes<HTMLDivElement>) {
+}: ComponentProps<"div">) {
   return (
     <div
       className={cn(

@@ -1,26 +1,31 @@
 import "server-only";
 
+import type { AppRole } from "@/lib/auth/roles";
 import type {
+  AcademicEventRow,
   AdminStudentRow,
   AdminUserRow,
   AuditLogRow,
   AuditOverview,
+  FinanceInvoiceRow,
   ParentLinkData,
+  ParentOption,
+  StudentOption,
 } from "@/lib/dto";
 import type { AuditAction } from "@/lib/audit/actions";
 import {
   AUDIT_ACTIONS,
   auditActionLabel,
 } from "@/lib/audit/actions";
-import { averageScore } from "@/lib/academic";
 import { prisma } from "@/lib/prisma";
 
 const MUTATION_ACTIONS = AUDIT_ACTIONS.filter(
   (action) => !action.startsWith("AUTH_"),
 );
 
-export async function getAdminUsers(): Promise<AdminUserRow[]> {
+export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
   const users = await prisma.user.findMany({
+    where: role ? { role } : undefined,
     orderBy: [{ role: "asc" }, { email: "asc" }],
     select: {
       id: true,
@@ -37,12 +42,19 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
           prodi: true,
           semester: true,
           _count: { select: { grades: true, behaviorLogs: true } },
+          parents: {
+            orderBy: { parent: { nama: "asc" } },
+            select: {
+              parent: { select: { id: true, nama: true, noHp: true } },
+            },
+          },
         },
       },
       lecturer: {
         select: {
           id: true,
-          nidn: true,
+          identifierType: true,
+          identifierNumber: true,
           nama: true,
           _count: { select: { grades: true, behaviorLogs: true } },
         },
@@ -53,6 +65,12 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
           nama: true,
           noHp: true,
           _count: { select: { children: true } },
+          children: {
+            orderBy: { student: { nama: "asc" } },
+            select: {
+              student: { select: { id: true, nim: true, nama: true } },
+            },
+          },
         },
       },
     },
@@ -74,12 +92,15 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
           semester: user.student.semester,
           gradeCount: user.student._count.grades,
           behaviorCount: user.student._count.behaviorLogs,
+          parents: user.student.parents.map((link) => link.parent),
         }
       : null,
     lecturer: user.lecturer
       ? {
           id: user.lecturer.id,
-          nidn: user.lecturer.nidn,
+          identifierType: user.lecturer.identifierType,
+          identifierNumber: user.lecturer.identifierNumber,
+          nidn: user.lecturer.identifierNumber,
           nama: user.lecturer.nama,
           gradeCount: user.lecturer._count.grades,
           behaviorCount: user.lecturer._count.behaviorLogs,
@@ -91,88 +112,185 @@ export async function getAdminUsers(): Promise<AdminUserRow[]> {
           nama: user.parent.nama,
           noHp: user.parent.noHp,
           childCount: user.parent._count.children,
+          children: user.parent.children.map((link) => link.student),
         }
       : null,
   }));
 }
 
-export async function getParentLinkData(): Promise<ParentLinkData> {
-  const [parents, students] = await Promise.all([
-    prisma.parent.findMany({
-      orderBy: { nama: "asc" },
-      select: {
-        id: true,
-        nama: true,
-        noHp: true,
-        user: { select: { email: true } },
-        children: {
-          orderBy: { student: { nama: "asc" } },
-          select: {
-            student: { select: { id: true, nim: true, nama: true } },
-          },
-        },
-      },
-    }),
-    prisma.student.findMany({
-      orderBy: { nama: "asc" },
-      select: {
-        id: true,
-        nim: true,
-        nama: true,
-        prodi: true,
-        semester: true,
-      },
-    }),
-  ]);
-
-  return {
-    parents: parents.map((parent) => ({
-      id: parent.id,
-      nama: parent.nama,
-      email: parent.user.email,
-      noHp: parent.noHp,
-      children: parent.children.map((link) => ({
-        studentId: link.student.id,
-        nim: link.student.nim,
-        nama: link.student.nama,
-      })),
-    })),
-    students,
-  };
-}
-
-export async function getAdminAcademicOverview(): Promise<AdminStudentRow[]> {
-  const students = await prisma.student.findMany({
+export async function getStudentOptions(): Promise<StudentOption[]> {
+  return prisma.student.findMany({
     orderBy: { nama: "asc" },
     select: {
       id: true,
       nim: true,
-      nik: true,
       nama: true,
       prodi: true,
       semester: true,
-      grades: { select: { nilaiAngka: true } },
-      _count: { select: { behaviorLogs: true } },
-      parents: {
+    },
+  });
+}
+
+export async function getParentOptions(): Promise<ParentOption[]> {
+  const parents = await prisma.parent.findMany({
+    orderBy: { nama: "asc" },
+    select: {
+      id: true,
+      nama: true,
+      noHp: true,
+      user: { select: { email: true } },
+      children: {
+        orderBy: { student: { nama: "asc" } },
         select: {
-          parent: { select: { id: true, nama: true } },
+          student: { select: { id: true, nim: true, nama: true } },
         },
       },
     },
   });
 
-  return students.map((student) => ({
-    id: student.id,
-    nim: student.nim,
-    nik: student.nik,
-    nama: student.nama,
-    prodi: student.prodi,
-    semester: student.semester,
-    gradeCount: student.grades.length,
-    behaviorCount: student._count.behaviorLogs,
-    averageScore: averageScore(student.grades.map((grade) => grade.nilaiAngka)),
-    parents: student.parents.map((link) => link.parent),
+  return parents.map((parent) => ({
+    id: parent.id,
+    nama: parent.nama,
+    email: parent.user.email,
+    noHp: parent.noHp,
+    children: parent.children.map((link) => ({
+      studentId: link.student.id,
+      nim: link.student.nim,
+      nama: link.student.nama,
+    })),
   }));
+}
+
+export async function getParentLinkData(): Promise<ParentLinkData> {
+  const [parents, students] = await Promise.all([
+    getParentOptions(),
+    getStudentOptions(),
+  ]);
+
+  return {
+    parents,
+    students,
+  };
+}
+
+export async function getFinanceInvoices(): Promise<FinanceInvoiceRow[]> {
+  const invoices = await prisma.financeInvoice.findMany({
+    orderBy: [{ jatuhTempo: "asc" }, { createdAt: "desc" }],
+    select: {
+      id: true,
+      studentId: true,
+      jenis: true,
+      periode: true,
+      jumlah: true,
+      jatuhTempo: true,
+      status: true,
+      jumlahDibayar: true,
+      catatan: true,
+      createdAt: true,
+      updatedAt: true,
+      student: { select: { nim: true, nama: true } },
+      _count: { select: { payments: true } },
+    },
+  });
+
+  return invoices.map((invoice) => ({
+    id: invoice.id,
+    studentId: invoice.studentId,
+    studentNim: invoice.student.nim,
+    studentNama: invoice.student.nama,
+    jenis: invoice.jenis,
+    periode: invoice.periode,
+    jumlah: invoice.jumlah,
+    jatuhTempo: invoice.jatuhTempo.toISOString(),
+    status: invoice.status,
+    jumlahDibayar: invoice.jumlahDibayar,
+    catatan: invoice.catatan,
+    paymentCount: invoice._count.payments,
+    createdAt: invoice.createdAt.toISOString(),
+    updatedAt: invoice.updatedAt.toISOString(),
+  }));
+}
+
+export async function getAcademicEvents(): Promise<AcademicEventRow[]> {
+  const events = await prisma.academicEvent.findMany({
+    orderBy: [{ mulai: "asc" }, { judul: "asc" }],
+    select: {
+      id: true,
+      judul: true,
+      deskripsi: true,
+      tipe: true,
+      mulai: true,
+      selesai: true,
+      lokasi: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return events.map((event) => ({
+    id: event.id,
+    judul: event.judul,
+    deskripsi: event.deskripsi,
+    tipe: event.tipe,
+    mulai: event.mulai.toISOString(),
+    selesai: event.selesai?.toISOString() ?? null,
+    lokasi: event.lokasi,
+    createdAt: event.createdAt.toISOString(),
+    updatedAt: event.updatedAt.toISOString(),
+  }));
+}
+
+export async function getAdminAcademicOverview(): Promise<AdminStudentRow[]> {
+  const [students, gradeStats] = await Promise.all([
+    prisma.student.findMany({
+      orderBy: { nama: "asc" },
+      select: {
+        id: true,
+        nim: true,
+        nik: true,
+        nama: true,
+        prodi: true,
+        semester: true,
+        _count: { select: { behaviorLogs: true } },
+        parents: {
+          select: {
+            parent: { select: { id: true, nama: true } },
+          },
+        },
+      },
+    }),
+    prisma.grade.groupBy({
+      by: ["studentId"],
+      _count: { _all: true },
+      _avg: { nilaiAngka: true },
+    }),
+  ]);
+
+  const statsByStudent = new Map(
+    gradeStats.map((stat) => [
+      stat.studentId,
+      {
+        gradeCount: stat._count._all,
+        averageScore: stat._avg.nilaiAngka,
+      },
+    ]),
+  );
+
+  return students.map((student) => {
+    const stat = statsByStudent.get(student.id);
+    return {
+      id: student.id,
+      nim: student.nim,
+      nik: student.nik,
+      nama: student.nama,
+      prodi: student.prodi,
+      semester: student.semester,
+      gradeCount: stat?.gradeCount ?? 0,
+      behaviorCount: student._count.behaviorLogs,
+      averageScore: stat?.averageScore ?? null,
+      parents: student.parents.map((link) => link.parent),
+    };
+  });
 }
 
 function summarizeMetadata(value: unknown): string | null {
@@ -248,24 +366,24 @@ export async function getAuditLogs({
 }
 
 export async function getAuditOverview(): Promise<AuditOverview> {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const now = new Date();
+  const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const mutationActions = [...MUTATION_ACTIONS];
 
-  const [totalEvents, failedLogins24h, mutations24h, activeSessions] =
-    await Promise.all([
-      prisma.auditLog.count(),
-      prisma.auditLog.count({
-        where: { action: "AUTH_LOGIN_FAILED", createdAt: { gte: since } },
-      }),
-      prisma.auditLog.count({
-        where: {
-          action: { in: MUTATION_ACTIONS },
-          createdAt: { gte: since },
-        },
-      }),
-      prisma.userSession.count({
-        where: { revokedAt: null, expiresAt: { gt: new Date() } },
-      }),
-    ]);
+  const [row] = await prisma.$queryRaw<AuditOverview[]>`
+    SELECT
+      (SELECT COUNT(*)::int FROM "AuditLog") AS "totalEvents",
+      (SELECT COUNT(*)::int FROM "AuditLog" WHERE "action" = 'AUTH_LOGIN_FAILED' AND "createdAt" >= ${since}) AS "failedLogins24h",
+      (SELECT COUNT(*)::int FROM "AuditLog" WHERE "action" = ANY(${mutationActions}::text[]) AND "createdAt" >= ${since}) AS "mutations24h",
+      (SELECT COUNT(*)::int FROM "UserSession" WHERE "revokedAt" IS NULL AND "expiresAt" > ${now}) AS "activeSessions"
+  `;
 
-  return { totalEvents, failedLogins24h, mutations24h, activeSessions };
+  return (
+    row ?? {
+      totalEvents: 0,
+      failedLogins24h: 0,
+      mutations24h: 0,
+      activeSessions: 0,
+    }
+  );
 }

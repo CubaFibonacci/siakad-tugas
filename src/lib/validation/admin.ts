@@ -32,10 +32,22 @@ const nikSchema = z
   .trim()
   .regex(/^\d{16}$/, "NIK harus 16 digit angka.");
 
-const nidnSchema = z
+const identifierTypeSchema = z.enum(["NIDN", "NIDK"], {
+  message: "Tipe identitas dosen tidak valid.",
+});
+
+const identifierNumberSchema = z
   .string()
   .trim()
-  .regex(/^\d{8,20}$/, "NIDN harus 8–20 digit angka.");
+  .regex(/^\d{8,20}$/, "Nomor identitas dosen harus 8–20 digit angka.");
+
+/** Alias lama agar klien/API versi sebelumnya tetap kompatibel. */
+const nidnSchema = identifierNumberSchema;
+
+const relationIdsSchema = z
+  .array(z.string().trim().min(1, "ID relasi tidak valid.").max(64))
+  .max(50, "Maksimal 50 relasi dalam satu permintaan.")
+  .transform((ids) => [...new Set(ids)]);
 
 const prodiSchema = z
   .string()
@@ -65,8 +77,10 @@ export const createUserSchema = z.discriminatedUnion("role", [
   baseCreate
     .extend({
       role: z.literal("DOSEN"),
-      nidn: nidnSchema,
       nama: nameSchema,
+      identifierType: identifierTypeSchema.optional(),
+      identifierNumber: identifierNumberSchema.optional(),
+      nidn: nidnSchema.optional(),
     })
     .strict(),
   baseCreate
@@ -77,6 +91,7 @@ export const createUserSchema = z.discriminatedUnion("role", [
       nama: nameSchema,
       prodi: prodiSchema,
       semester: semesterSchema,
+      parentIds: relationIdsSchema.optional(),
     })
     .strict(),
   baseCreate
@@ -84,6 +99,7 @@ export const createUserSchema = z.discriminatedUnion("role", [
       role: z.literal("ORTU"),
       nama: nameSchema,
       noHp: noHpSchema,
+      studentIds: relationIdsSchema.optional(),
     })
     .strict(),
 ]);
@@ -92,14 +108,21 @@ export const updateUserSchema = z
   .object({
     email: emailSchema.optional(),
     password: passwordSchema.optional(),
+    role: roleSchema.optional(),
+    /** Wajib true saat role berubah; memaksa konfirmasi eksplisit dari UI. */
+    confirmRoleChange: z.boolean().optional(),
     isActive: z.boolean().optional(),
     nama: nameSchema.optional(),
+    identifierType: identifierTypeSchema.nullable().optional(),
+    identifierNumber: identifierNumberSchema.nullable().optional(),
     nidn: nidnSchema.optional(),
     nim: nimSchema.optional(),
     nik: nikSchema.optional(),
     prodi: prodiSchema.optional(),
     semester: semesterSchema.optional(),
     noHp: noHpSchema.optional(),
+    parentIds: relationIdsSchema.optional(),
+    studentIds: relationIdsSchema.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {

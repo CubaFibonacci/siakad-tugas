@@ -235,7 +235,7 @@ export default function Home() {
         className="pointer-events-none absolute top-64 -left-16 h-28 w-28 rotate-12 border-2 border-ink bg-lime shadow-brutal"
       />
 
-      <header className="relative border-b-2 border-ink bg-paper/90 backdrop-blur">
+      <header className="relative border-b-2 border-ink bg-paper">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Logo />
 

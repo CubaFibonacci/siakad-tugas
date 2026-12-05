@@ -26,6 +26,32 @@ enum BehaviorCategory {
   CATATAN
 }
 
+enum LecturerIdentifierType {
+  NIDN
+  NIDK
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  VIRTUAL_ACCOUNT
+  OTHER
+}
+
+enum AcademicEventType {
+  KRS
+  UTS
+  UAS
+  LIBUR
+  EVENT
+}
+
 // ─── Akun & Profil ───────────────────────────────────────────────────────────
 
 model User {
@@ -54,10 +80,11 @@ model Student {
   prodi    String
   semester Int
 
-  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   parents      ParentStudent[]
   grades       Grade[]
   behaviorLogs BehaviorLog[]
+  invoices     FinanceInvoice[]
 
   @@index([nama])
 }
@@ -88,14 +115,18 @@ model ParentStudent {
 }
 
 model Lecturer {
-  id     String @id @default(cuid())
-  userId String @unique
-  nidn   String @unique
-  nama   String
+  id               String                 @id @default(cuid())
+  userId           String                 @unique
+  /// Dosen dapat memakai NIDN atau NIDK. Null berarti belum memiliki identitas.
+  identifierType   LecturerIdentifierType?
+  identifierNumber String?                @unique
+  nama             String
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   grades       Grade[]
   behaviorLogs BehaviorLog[]
+
+  @@index([nama])
 }
 
 // ─── Keamanan & Audit ───────────────────────────────────────────────────────
@@ -188,4 +219,61 @@ model BehaviorLog {
 
   @@index([studentId, tanggal])
   @@index([lecturerId])
+}
+
+// ─── Keuangan Akademik ───────────────────────────────────────────────────────
+
+/// Tagihan akademik per mahasiswa (SPP/UKT, praktikum, dan tagihan lain).
+/// `jumlahDibayar` disimpan sebagai cache dari total FinancePayment agar
+/// rekap dan status dapat dibaca tanpa agregasi berulang.
+model FinanceInvoice {
+  id            String        @id @default(cuid())
+  studentId     String
+  jenis         String
+  periode       String
+  jumlah        Int
+  jatuhTempo    DateTime
+  status        InvoiceStatus @default(UNPAID)
+  jumlahDibayar Int           @default(0)
+  catatan       String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  student  Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  payments FinancePayment[]
+
+  @@index([studentId, periode])
+  @@index([status, jatuhTempo])
+}
+
+model FinancePayment {
+  id           String        @id @default(cuid())
+  invoiceId    String
+  jumlah       Int
+  metode       PaymentMethod @default(TRANSFER)
+  referensi    String?
+  tanggalBayar DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+
+  invoice FinanceInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, tanggalBayar])
+}
+
+// ─── Kalender Akademik ───────────────────────────────────────────────────────
+
+/// Jadwal akademik: masa KRS, UTS, UAS, libur, dan event kampus.
+model AcademicEvent {
+  id        String            @id @default(cuid())
+  judul     String
+  deskripsi String?
+  tipe      AcademicEventType
+  mulai     DateTime
+  selesai   DateTime?
+  lokasi    String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([mulai])
+  @@index([tipe, mulai])
 }

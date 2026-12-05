@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
 import {
   getGradesForLecturer,
-  getStudentsForDosen,
+  getStudentPickerOptions,
 } from "@/lib/data/academic";
 
 export const metadata: Metadata = {
@@ -37,7 +37,7 @@ export default async function DosenGradesPage() {
 
   const [grades, students] = await Promise.all([
     getGradesForLecturer(user.lecturerId),
-    getStudentsForDosen(),
+    getStudentPickerOptions(),
   ]);
 
   return (

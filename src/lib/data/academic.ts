@@ -1,17 +1,19 @@
 import "server-only";
 
-import { averageScore } from "@/lib/academic";
 import type {
   BehaviorRow,
   ChildOption,
   DosenStudentRow,
   GradeRow,
+  LecturerOption,
+  StudentOption,
 } from "@/lib/dto";
 import { prisma } from "@/lib/prisma";
 
 type GradeQueryRow = {
   id: string;
   studentId: string;
+  lecturerId: string;
   mataKuliah: string;
   nilaiAngka: number;
   nilaiHuruf: string;
@@ -27,6 +29,7 @@ function mapGrade(row: GradeQueryRow): GradeRow {
     studentId: row.studentId,
     studentNim: row.student.nim,
     studentNama: row.student.nama,
+    lecturerId: row.lecturerId,
     mataKuliah: row.mataKuliah,
     nilaiAngka: row.nilaiAngka,
     nilaiHuruf: row.nilaiHuruf,
@@ -39,6 +42,7 @@ function mapGrade(row: GradeQueryRow): GradeRow {
 const gradeSelect = {
   id: true,
   studentId: true,
+  lecturerId: true,
   mataKuliah: true,
   nilaiAngka: true,
   nilaiHuruf: true,
@@ -108,6 +112,31 @@ export async function getGradesForLecturer(
   return grades.map(mapGrade);
 }
 
+export async function getAllGradesForAdmin(): Promise<GradeRow[]> {
+  const grades = await prisma.grade.findMany({
+    orderBy: [
+      { semester: "desc" },
+      { mataKuliah: "asc" },
+      { student: { nama: "asc" } },
+    ],
+    select: gradeSelect,
+  });
+
+  return grades.map(mapGrade);
+}
+
+export async function getLecturerOptions(): Promise<LecturerOption[]> {
+  return prisma.lecturer.findMany({
+    orderBy: { nama: "asc" },
+    select: {
+      id: true,
+      nama: true,
+      identifierType: true,
+      identifierNumber: true,
+    },
+  });
+}
+
 export async function getBehaviorForStudent(
   studentId: string,
 ): Promise<BehaviorRow[]> {
@@ -132,8 +161,8 @@ export async function getBehaviorForLecturer(
   return logs.map(mapBehavior);
 }
 
-export async function getStudentsForDosen(): Promise<DosenStudentRow[]> {
-  const students = await prisma.student.findMany({
+export async function getStudentPickerOptions(): Promise<StudentOption[]> {
+  return prisma.student.findMany({
     orderBy: { nama: "asc" },
     select: {
       id: true,
@@ -141,21 +170,53 @@ export async function getStudentsForDosen(): Promise<DosenStudentRow[]> {
       nama: true,
       prodi: true,
       semester: true,
-      grades: { select: { nilaiAngka: true } },
-      _count: { select: { behaviorLogs: true } },
     },
   });
+}
 
-  return students.map((student) => ({
-    id: student.id,
-    nim: student.nim,
-    nama: student.nama,
-    prodi: student.prodi,
-    semester: student.semester,
-    gradeCount: student.grades.length,
-    behaviorCount: student._count.behaviorLogs,
-    averageScore: averageScore(student.grades.map((grade) => grade.nilaiAngka)),
-  }));
+export async function getStudentsForDosen(): Promise<DosenStudentRow[]> {
+  const [students, gradeStats] = await Promise.all([
+    prisma.student.findMany({
+      orderBy: { nama: "asc" },
+      select: {
+        id: true,
+        nim: true,
+        nama: true,
+        prodi: true,
+        semester: true,
+        _count: { select: { behaviorLogs: true } },
+      },
+    }),
+    prisma.grade.groupBy({
+      by: ["studentId"],
+      _count: { _all: true },
+      _avg: { nilaiAngka: true },
+    }),
+  ]);
+
+  const statsByStudent = new Map(
+    gradeStats.map((stat) => [
+      stat.studentId,
+      {
+        gradeCount: stat._count._all,
+        averageScore: stat._avg.nilaiAngka,
+      },
+    ]),
+  );
+
+  return students.map((student) => {
+    const stat = statsByStudent.get(student.id);
+    return {
+      id: student.id,
+      nim: student.nim,
+      nama: student.nama,
+      prodi: student.prodi,
+      semester: student.semester,
+      gradeCount: stat?.gradeCount ?? 0,
+      behaviorCount: student._count.behaviorLogs,
+      averageScore: stat?.averageScore ?? null,
+    };
+  });
 }
 
 export async function getParentChildren(

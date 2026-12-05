@@ -34,12 +34,28 @@ export function formatDateTime(value: string | Date): string {
   return dateTimeFormatter.format(date);
 }
 
+const scoreFormatter = new Intl.NumberFormat("id-ID", {
+  maximumFractionDigits: 1,
+});
+
 export function formatScore(value: number | null): string {
   if (value === null || Number.isNaN(value)) {
     return "—";
   }
 
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 1,
-  }).format(value);
+  return scoreFormatter.format(value);
+}
+
+const currencyFormatter = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
+
+export function formatCurrency(value: number | null): string {
+  if (value === null || Number.isNaN(value)) {
+    return "—";
+  }
+
+  return currencyFormatter.format(value);
 }

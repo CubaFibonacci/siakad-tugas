@@ -13,19 +13,38 @@ import {
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import type { AppRole } from "@/lib/auth/roles";
+import { ROLE_LABELS } from "@/lib/auth/roles";
 import { updateUserSchema } from "@/lib/validation/admin";
 
 const BCRYPT_ROUNDS = 12;
 
 const PROFILE_FIELDS = [
   "nama",
-  "nidn",
+  "identifierType",
+  "identifierNumber",
   "nim",
   "nik",
   "prodi",
   "semester",
   "noHp",
 ] as const;
+
+type ProfileField = (typeof PROFILE_FIELDS)[number];
+
+const ROLE_PROFILE_FIELDS: Record<AppRole, readonly ProfileField[]> = {
+  ADMIN: [],
+  DOSEN: ["nama", "identifierType", "identifierNumber"],
+  MAHASISWA: ["nama", "nim", "nik", "prodi", "semester"],
+  ORTU: ["nama", "noHp"],
+};
+
+const REQUIRED_PROFILE_FIELDS: Record<AppRole, readonly ProfileField[]> = {
+  ADMIN: [],
+  DOSEN: ["nama"],
+  MAHASISWA: ["nama", "nim", "nik", "prodi", "semester"],
+  ORTU: ["nama", "noHp"],
+};
 
 export async function PATCH(
   request: Request,
@@ -52,7 +71,13 @@ export async function PATCH(
     return validationError(parsed.error);
   }
 
-  const data = parsed.data;
+  const { nidn, ...parsedData } = parsed.data;
+  const data = {
+    ...parsedData,
+    ...(nidn !== undefined && parsedData.identifierNumber === undefined
+      ? { identifierNumber: nidn }
+      : {}),
+  };
 
   const target = await prisma.user.findUnique({
     where: { id },
@@ -61,9 +86,24 @@ export async function PATCH(
       email: true,
       role: true,
       isActive: true,
-      student: { select: { id: true } },
-      lecturer: { select: { id: true } },
-      parent: { select: { id: true } },
+      student: {
+        select: {
+          id: true,
+          _count: { select: { grades: true, behaviorLogs: true, parents: true } },
+        },
+      },
+      lecturer: {
+        select: {
+          id: true,
+          _count: { select: { grades: true, behaviorLogs: true } },
+        },
+      },
+      parent: {
+        select: {
+          id: true,
+          _count: { select: { children: true } },
+        },
+      },
     },
   });
 
@@ -75,7 +115,25 @@ export async function PATCH(
     return jsonError("Tidak dapat menonaktifkan akun sendiri.", 400);
   }
 
-  if (target.role === "ADMIN" && data.isActive === false) {
+  const nextRole: AppRole = data.role ?? target.role;
+  const roleChanged = nextRole !== target.role;
+
+  if (roleChanged && id === auth.user.id) {
+    return jsonError("Tidak dapat mengubah role akun sendiri.", 400);
+  }
+
+  if (roleChanged && data.confirmRoleChange !== true) {
+    return jsonError(
+      "Konfirmasi perubahan role diperlukan sebelum menyimpan.",
+      400,
+    );
+  }
+
+  if (
+    target.role === "ADMIN" &&
+    target.isActive &&
+    (data.isActive === false || (roleChanged && nextRole !== "ADMIN"))
+  ) {
     const otherActiveAdmins = await prisma.user.count({
       where: { role: "ADMIN", isActive: true, id: { not: id } },
     });
@@ -85,59 +143,116 @@ export async function PATCH(
     }
   }
 
-  if (
-    target.role === "ADMIN" &&
-    PROFILE_FIELDS.some((field) => data[field] !== undefined)
-  ) {
-    return jsonError("Akun admin tidak memiliki profil tambahan.", 400);
+  if (data.parentIds !== undefined && nextRole !== "MAHASISWA") {
+    return jsonError("Relasi orang tua hanya berlaku untuk mahasiswa.", 400);
   }
 
-  const roleProfileFields: Record<string, readonly string[]> = {
-    ADMIN: [],
-    DOSEN: ["nama", "nidn"],
-    MAHASISWA: ["nama", "nim", "nik", "prodi", "semester"],
-    ORTU: ["nama", "noHp"],
-  };
+  if (data.studentIds !== undefined && nextRole !== "ORTU") {
+    return jsonError("Relasi anak hanya berlaku untuk orang tua.", 400);
+  }
 
   const invalidProfileField = PROFILE_FIELDS.find(
     (field) =>
       data[field] !== undefined &&
-      !roleProfileFields[target.role]?.includes(field),
+      !ROLE_PROFILE_FIELDS[nextRole].includes(field),
   );
 
   if (invalidProfileField) {
     return jsonError(
-      `Field "${invalidProfileField}" tidak berlaku untuk role ${target.role}.`,
+      `Field "${invalidProfileField}" tidak berlaku untuk role ${ROLE_LABELS[nextRole]}.`,
       400,
     );
   }
 
-  if (
-    target.role === "DOSEN" &&
-    !target.lecturer &&
-    (data.nama !== undefined || data.nidn !== undefined)
-  ) {
-    return jsonError("Profil dosen tidak ditemukan.", 409);
+  if (roleChanged) {
+    const missing = REQUIRED_PROFILE_FIELDS[nextRole].filter(
+      (field) => data[field] === undefined,
+    );
+
+    if (missing.length > 0) {
+      return jsonError(
+        `Lengkapi profil ${ROLE_LABELS[nextRole]} terlebih dahulu: ${missing.join(", ")}.`,
+        400,
+      );
+    }
+
+    if (
+      target.student &&
+      (target.student._count.grades > 0 ||
+        target.student._count.behaviorLogs > 0 ||
+        target.student._count.parents > 0)
+    ) {
+      return jsonError(
+        "Role tidak dapat diubah: mahasiswa masih memiliki nilai, catatan perilaku, atau tautan orang tua. Bersihkan data terkait terlebih dahulu.",
+        409,
+      );
+    }
+
+    if (
+      target.lecturer &&
+      (target.lecturer._count.grades > 0 ||
+        target.lecturer._count.behaviorLogs > 0)
+    ) {
+      return jsonError(
+        "Role tidak dapat diubah: dosen masih memiliki nilai atau catatan perilaku. Bersihkan data terkait terlebih dahulu.",
+        409,
+      );
+    }
+
+    if (target.parent && target.parent._count.children > 0) {
+      return jsonError(
+        "Role tidak dapat diubah: orang tua masih tertaut ke mahasiswa. Hapus tautan terlebih dahulu.",
+        409,
+      );
+    }
+  } else {
+    if (
+      target.role === "DOSEN" &&
+      !target.lecturer &&
+      (data.nama !== undefined ||
+        data.identifierType !== undefined ||
+        data.identifierNumber !== undefined)
+    ) {
+      return jsonError("Profil dosen tidak ditemukan.", 409);
+    }
+
+    if (
+      target.role === "MAHASISWA" &&
+      !target.student &&
+      (data.nama !== undefined ||
+        data.nim !== undefined ||
+        data.nik !== undefined ||
+        data.prodi !== undefined ||
+        data.semester !== undefined)
+    ) {
+      return jsonError("Profil mahasiswa tidak ditemukan.", 409);
+    }
+
+    if (
+      target.role === "ORTU" &&
+      !target.parent &&
+      (data.nama !== undefined || data.noHp !== undefined)
+    ) {
+      return jsonError("Profil orang tua tidak ditemukan.", 409);
+    }
   }
 
-  if (
-    target.role === "MAHASISWA" &&
-    !target.student &&
-    (data.nama !== undefined ||
-      data.nim !== undefined ||
-      data.nik !== undefined ||
-      data.prodi !== undefined ||
-      data.semester !== undefined)
-  ) {
-    return jsonError("Profil mahasiswa tidak ditemukan.", 409);
+  if (nextRole === "MAHASISWA" && data.parentIds && data.parentIds.length > 0) {
+    const found = await prisma.parent.count({
+      where: { id: { in: data.parentIds } },
+    });
+    if (found !== data.parentIds.length) {
+      return jsonError("Salah satu akun orang tua tidak ditemukan.", 404);
+    }
   }
 
-  if (
-    target.role === "ORTU" &&
-    !target.parent &&
-    (data.nama !== undefined || data.noHp !== undefined)
-  ) {
-    return jsonError("Profil orang tua tidak ditemukan.", 409);
+  if (nextRole === "ORTU" && data.studentIds && data.studentIds.length > 0) {
+    const found = await prisma.student.count({
+      where: { id: { in: data.studentIds } },
+    });
+    if (found !== data.studentIds.length) {
+      return jsonError("Salah satu akun mahasiswa tidak ditemukan.", 404);
+    }
   }
 
   const passwordHash = data.password
@@ -145,7 +260,10 @@ export async function PATCH(
     : undefined;
 
   const shouldRevokeSessions =
-    Boolean(passwordHash) || data.isActive === false || data.email !== undefined;
+    Boolean(passwordHash) ||
+    data.isActive === false ||
+    data.email !== undefined ||
+    roleChanged;
   const keepCurrentSessionId =
     id === auth.user.id ? auth.user.sessionId : undefined;
   let revokedSessionCount = 0;
@@ -158,6 +276,7 @@ export async function PATCH(
           ...(data.email !== undefined ? { email: data.email } : {}),
           ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
           ...(passwordHash ? { passwordHash } : {}),
+          ...(roleChanged ? { role: nextRole } : {}),
         },
       });
 
@@ -175,59 +294,165 @@ export async function PATCH(
         revokedSessionCount = revoked.count;
       }
 
-      switch (target.role) {
-        case "DOSEN": {
-          const profileData: { nama?: string; nidn?: string } = {};
-          if (data.nama !== undefined) profileData.nama = data.nama;
-          if (data.nidn !== undefined) profileData.nidn = data.nidn;
+      if (roleChanged) {
+        if (target.student) {
+          await tx.student.delete({ where: { userId: id } });
+        }
+        if (target.lecturer) {
+          await tx.lecturer.delete({ where: { userId: id } });
+        }
+        if (target.parent) {
+          await tx.parent.delete({ where: { userId: id } });
+        }
 
-          if (Object.keys(profileData).length > 0) {
-            await tx.lecturer.update({
-              where: { userId: id },
-              data: profileData,
+        switch (nextRole) {
+          case "DOSEN": {
+            const identifierNumber = data.identifierNumber ?? null;
+            await tx.lecturer.create({
+              data: {
+                userId: id,
+                nama: data.nama ?? "",
+                identifierType: identifierNumber
+                  ? (data.identifierType ?? "NIDN")
+                  : null,
+                identifierNumber,
+              },
+            });
+            break;
+          }
+          case "MAHASISWA":
+            await tx.student.create({
+              data: {
+                userId: id,
+                nim: data.nim ?? "",
+                nik: data.nik ?? "",
+                nama: data.nama ?? "",
+                prodi: data.prodi ?? "",
+                semester: data.semester ?? 1,
+              },
+            });
+            break;
+          case "ORTU":
+            await tx.parent.create({
+              data: {
+                userId: id,
+                nama: data.nama ?? "",
+                noHp: data.noHp ?? "",
+              },
+            });
+            break;
+          case "ADMIN":
+            break;
+        }
+      } else {
+        switch (target.role) {
+          case "DOSEN": {
+            const profileData: {
+              nama?: string;
+              identifierType?: "NIDN" | "NIDK" | null;
+              identifierNumber?: string | null;
+            } = {};
+            if (data.nama !== undefined) profileData.nama = data.nama;
+            if (data.identifierNumber !== undefined) {
+              profileData.identifierNumber = data.identifierNumber;
+              profileData.identifierType =
+                data.identifierNumber === null
+                  ? null
+                  : (data.identifierType ?? "NIDN");
+            } else if (data.identifierType !== undefined) {
+              profileData.identifierType = data.identifierType;
+            }
+
+            if (Object.keys(profileData).length > 0) {
+              await tx.lecturer.update({
+                where: { userId: id },
+                data: profileData,
+              });
+            }
+            break;
+          }
+          case "MAHASISWA": {
+            const profileData: {
+              nama?: string;
+              nim?: string;
+              nik?: string;
+              prodi?: string;
+              semester?: number;
+            } = {};
+            if (data.nama !== undefined) profileData.nama = data.nama;
+            if (data.nim !== undefined) profileData.nim = data.nim;
+            if (data.nik !== undefined) profileData.nik = data.nik;
+            if (data.prodi !== undefined) profileData.prodi = data.prodi;
+            if (data.semester !== undefined) {
+              profileData.semester = data.semester;
+            }
+
+            if (Object.keys(profileData).length > 0) {
+              await tx.student.update({
+                where: { userId: id },
+                data: profileData,
+              });
+            }
+            break;
+          }
+          case "ORTU": {
+            const profileData: { nama?: string; noHp?: string } = {};
+            if (data.nama !== undefined) profileData.nama = data.nama;
+            if (data.noHp !== undefined) profileData.noHp = data.noHp;
+
+            if (Object.keys(profileData).length > 0) {
+              await tx.parent.update({
+                where: { userId: id },
+                data: profileData,
+              });
+            }
+            break;
+          }
+          case "ADMIN":
+            break;
+        }
+      }
+
+      if (nextRole === "ORTU" && data.studentIds !== undefined) {
+        const parent = await tx.parent.findUnique({
+          where: { userId: id },
+          select: { id: true },
+        });
+
+        if (parent) {
+          await tx.parentStudent.deleteMany({ where: { parentId: parent.id } });
+          if (data.studentIds.length > 0) {
+            await tx.parentStudent.createMany({
+              data: data.studentIds.map((studentId) => ({
+                parentId: parent.id,
+                studentId,
+              })),
+              skipDuplicates: true,
             });
           }
-          break;
         }
-        case "MAHASISWA": {
-          const profileData: {
-            nama?: string;
-            nim?: string;
-            nik?: string;
-            prodi?: string;
-            semester?: number;
-          } = {};
-          if (data.nama !== undefined) profileData.nama = data.nama;
-          if (data.nim !== undefined) profileData.nim = data.nim;
-          if (data.nik !== undefined) profileData.nik = data.nik;
-          if (data.prodi !== undefined) profileData.prodi = data.prodi;
-          if (data.semester !== undefined) {
-            profileData.semester = data.semester;
-          }
+      }
 
-          if (Object.keys(profileData).length > 0) {
-            await tx.student.update({
-              where: { userId: id },
-              data: profileData,
+      if (nextRole === "MAHASISWA" && data.parentIds !== undefined) {
+        const student = await tx.student.findUnique({
+          where: { userId: id },
+          select: { id: true },
+        });
+
+        if (student) {
+          await tx.parentStudent.deleteMany({
+            where: { studentId: student.id },
+          });
+          if (data.parentIds.length > 0) {
+            await tx.parentStudent.createMany({
+              data: data.parentIds.map((parentId) => ({
+                parentId,
+                studentId: student.id,
+              })),
+              skipDuplicates: true,
             });
           }
-          break;
         }
-        case "ORTU": {
-          const profileData: { nama?: string; noHp?: string } = {};
-          if (data.nama !== undefined) profileData.nama = data.nama;
-          if (data.noHp !== undefined) profileData.noHp = data.noHp;
-
-          if (Object.keys(profileData).length > 0) {
-            await tx.parent.update({
-              where: { userId: id },
-              data: profileData,
-            });
-          }
-          break;
-        }
-        case "ADMIN":
-          break;
       }
     });
 
@@ -237,7 +462,9 @@ export async function PATCH(
       entityType: "user",
       entityId: id,
       metadata: {
-        role: target.role,
+        role: nextRole,
+        previousRole: target.role,
+        roleChanged,
         changedFields: Object.keys(data)
           .filter((field) => field !== "password")
           .sort()
@@ -251,7 +478,7 @@ export async function PATCH(
     return jsonOk({
       id,
       email: data.email ?? target.email,
-      role: target.role,
+      role: nextRole,
       isActive: data.isActive ?? target.isActive,
     });
   } catch (error) {

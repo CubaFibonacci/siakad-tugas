@@ -59,7 +59,8 @@ export default async function DosenDashboardPage() {
       where: { userId: user.id },
       select: {
         id: true,
-        nidn: true,
+        identifierType: true,
+        identifierNumber: true,
         nama: true,
         _count: { select: { grades: true, behaviorLogs: true } },
       },
@@ -137,9 +138,11 @@ export default async function DosenDashboardPage() {
               </div>
               <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-ink/15 pb-3">
                 <dt className="text-xs font-bold tracking-wide text-ink/45 uppercase">
-                  NIDN
+                  {lecturer.identifierType ?? "NIDN/NIDK"}
                 </dt>
-                <dd className="font-mono text-sm">{lecturer.nidn}</dd>
+                <dd className="font-mono text-sm">
+                  {lecturer.identifierNumber ?? "Belum diisi"}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-ink/15 pb-3">
                 <dt className="text-xs font-bold tracking-wide text-ink/45 uppercase">

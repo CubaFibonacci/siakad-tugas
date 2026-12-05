@@ -56,9 +56,13 @@ export async function GET(request: Request) {
       user.student?.nim,
       user.student?.nik,
       user.lecturer?.nama,
+      user.lecturer?.identifierType,
+      user.lecturer?.identifierNumber,
       user.lecturer?.nidn,
       user.parent?.nama,
       user.parent?.noHp,
+      ...(user.student?.parents.map((parent) => parent.nama) ?? []),
+      ...(user.parent?.children.map((child) => `${child.nama} ${child.nim}`) ?? []),
     ]
       .filter(Boolean)
       .join(" ")
@@ -94,6 +98,24 @@ export async function POST(request: Request) {
   const data = parsed.data;
   const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
 
+  if (data.role === "MAHASISWA" && data.parentIds && data.parentIds.length > 0) {
+    const found = await prisma.parent.count({
+      where: { id: { in: data.parentIds } },
+    });
+    if (found !== data.parentIds.length) {
+      return jsonError("Salah satu akun orang tua tidak ditemukan.", 404);
+    }
+  }
+
+  if (data.role === "ORTU" && data.studentIds && data.studentIds.length > 0) {
+    const found = await prisma.student.count({
+      where: { id: { in: data.studentIds } },
+    });
+    if (found !== data.studentIds.length) {
+      return jsonError("Salah satu akun mahasiswa tidak ditemukan.", 404);
+    }
+  }
+
   try {
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
@@ -106,17 +128,23 @@ export async function POST(request: Request) {
       });
 
       switch (data.role) {
-        case "DOSEN":
+        case "DOSEN": {
+          const identifierNumber = data.identifierNumber ?? data.nidn ?? null;
+
           await tx.lecturer.create({
             data: {
               userId: created.id,
-              nidn: data.nidn,
+              identifierType: identifierNumber
+                ? (data.identifierType ?? "NIDN")
+                : null,
+              identifierNumber,
               nama: data.nama,
             },
           });
           break;
-        case "MAHASISWA":
-          await tx.student.create({
+        }
+        case "MAHASISWA": {
+          const student = await tx.student.create({
             data: {
               userId: created.id,
               nim: data.nim,
@@ -125,17 +153,41 @@ export async function POST(request: Request) {
               prodi: data.prodi,
               semester: data.semester,
             },
+            select: { id: true },
           });
+
+          if (data.parentIds && data.parentIds.length > 0) {
+            await tx.parentStudent.createMany({
+              data: data.parentIds.map((parentId) => ({
+                parentId,
+                studentId: student.id,
+              })),
+              skipDuplicates: true,
+            });
+          }
           break;
-        case "ORTU":
-          await tx.parent.create({
+        }
+        case "ORTU": {
+          const parent = await tx.parent.create({
             data: {
               userId: created.id,
               nama: data.nama,
               noHp: data.noHp,
             },
+            select: { id: true },
           });
+
+          if (data.studentIds && data.studentIds.length > 0) {
+            await tx.parentStudent.createMany({
+              data: data.studentIds.map((studentId) => ({
+                parentId: parent.id,
+                studentId,
+              })),
+              skipDuplicates: true,
+            });
+          }
           break;
+        }
         case "ADMIN":
           break;
       }

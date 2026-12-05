@@ -3,15 +3,18 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   BookOpen,
+  CalendarDays,
   Check,
+  ClipboardList,
   GraduationCap,
+  History,
   Link2,
   LockKeyhole,
-  ScrollText,
   ShieldCheck,
   Sparkles,
   UserRound,
   Users,
+  Wallet,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -42,11 +45,39 @@ const securityChecks = [
 
 const nextSteps = [
   {
-    title: "CRUD pengguna",
+    title: "Kelola pengguna",
     description:
-      "Tambah, ubah, nonaktifkan, atau hapus akun dengan proteksi admin terakhir.",
+      "Tambah, ubah role, nonaktifkan, atau hapus akun dengan proteksi admin terakhir.",
     icon: Users,
     href: "/dashboard/admin/pengguna",
+  },
+  {
+    title: "Keuangan",
+    description:
+      "Catat tagihan UKT/praktikum dan pembayaran cicilan per mahasiswa.",
+    icon: Wallet,
+    href: "/dashboard/admin/keuangan",
+  },
+  {
+    title: "Kalender akademik",
+    description:
+      "Atur masa KRS, UTS/UAS, libur, dan event kampus dalam satu kalender.",
+    icon: CalendarDays,
+    href: "/dashboard/admin/kalender",
+  },
+  {
+    title: "Kelola nilai",
+    description:
+      "Tambah, ubah, atau hapus nilai lintas mahasiswa dan dosen pengampu.",
+    icon: ClipboardList,
+    href: "/dashboard/admin/nilai",
+  },
+  {
+    title: "Aktivitas terbaru",
+    description:
+      "Telusuri login, mutasi data, tagihan, pembayaran, dan event terbaru.",
+    icon: History,
+    href: "/dashboard/admin/aktivitas",
   },
   {
     title: "Penautan anak",
@@ -62,19 +93,39 @@ const nextSteps = [
     icon: GraduationCap,
     href: "/dashboard/admin/akademik",
   },
-  {
-    title: "Audit log",
-    description:
-      "Telusuri login, mutasi data, dan pencabutan sesi dalam satu jejak aktivitas.",
-    icon: ScrollText,
-    href: "/dashboard/admin/audit",
-  },
 ];
+
+type AdminDashboardCounts = {
+  userCount: number;
+  studentCount: number;
+  lecturerCount: number;
+  parentCount: number;
+  linkCount: number;
+  gradeCount: number;
+  logCount: number;
+  invoiceCount: number;
+  unpaidInvoiceCount: number;
+  eventCount: number;
+};
 
 export default async function AdminDashboardPage() {
   const user = await requireRole("ADMIN");
 
-  const [
+  const [counts] = await prisma.$queryRaw<AdminDashboardCounts[]>`
+    SELECT
+      (SELECT COUNT(*)::int FROM "User") AS "userCount",
+      (SELECT COUNT(*)::int FROM "Student") AS "studentCount",
+      (SELECT COUNT(*)::int FROM "Lecturer") AS "lecturerCount",
+      (SELECT COUNT(*)::int FROM "Parent") AS "parentCount",
+      (SELECT COUNT(*)::int FROM "ParentStudent") AS "linkCount",
+      (SELECT COUNT(*)::int FROM "Grade") AS "gradeCount",
+      (SELECT COUNT(*)::int FROM "BehaviorLog") AS "logCount",
+      (SELECT COUNT(*)::int FROM "FinanceInvoice") AS "invoiceCount",
+      (SELECT COUNT(*)::int FROM "FinanceInvoice" WHERE "status" <> 'PAID'::"InvoiceStatus") AS "unpaidInvoiceCount",
+      (SELECT COUNT(*)::int FROM "AcademicEvent") AS "eventCount"
+  `;
+
+  const {
     userCount,
     studentCount,
     lecturerCount,
@@ -82,15 +133,21 @@ export default async function AdminDashboardPage() {
     linkCount,
     gradeCount,
     logCount,
-  ] = await Promise.all([
-    prisma.user.count(),
-    prisma.student.count(),
-    prisma.lecturer.count(),
-    prisma.parent.count(),
-    prisma.parentStudent.count(),
-    prisma.grade.count(),
-    prisma.behaviorLog.count(),
-  ]);
+    invoiceCount,
+    unpaidInvoiceCount,
+    eventCount,
+  } = counts ?? {
+    userCount: 0,
+    studentCount: 0,
+    lecturerCount: 0,
+    parentCount: 0,
+    linkCount: 0,
+    gradeCount: 0,
+    logCount: 0,
+    invoiceCount: 0,
+    unpaidInvoiceCount: 0,
+    eventCount: 0,
+  };
 
   return (
     <div className="space-y-7">
@@ -173,6 +230,22 @@ export default async function AdminDashboardPage() {
                 </dt>
                 <dd className="font-display text-lg">{logCount}</dd>
               </div>
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <dt className="flex items-center gap-2.5 text-sm font-medium text-ink/70">
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                  Tagihan belum lunas
+                </dt>
+                <dd className="font-display text-lg">
+                  {unpaidInvoiceCount}/{invoiceCount}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <dt className="flex items-center gap-2.5 text-sm font-medium text-ink/70">
+                  <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                  Event akademik
+                </dt>
+                <dd className="font-display text-lg">{eventCount}</dd>
+              </div>
             </dl>
 
             <div className="mt-3 rounded-xl border-2 border-ink bg-lime/50 p-3.5 text-xs leading-5 text-ink/70">
@@ -225,11 +298,11 @@ export default async function AdminDashboardPage() {
             <div>
               <CardTitle>Pengelolaan data aktif.</CardTitle>
               <CardDescription>
-                Tahap 4 aktif: sesi server-side, audit log, dan rate limiting
-                login melengkapi CRUD yang sudah berjalan.
+                Modul pengguna, keuangan, kalender akademik, nilai, dan aktivitas
+                terbaru tersedia dari satu dashboard.
               </CardDescription>
             </div>
-            <Badge variant="lime">Tahap 4 — aktif</Badge>
+            <Badge variant="lime">Modul lengkap</Badge>
           </div>
         </CardHeader>
         <CardContent>

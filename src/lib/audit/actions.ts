@@ -18,6 +18,13 @@ export const AUDIT_ACTIONS = [
   "BEHAVIOR_CREATE",
   "BEHAVIOR_UPDATE",
   "BEHAVIOR_DELETE",
+  "FINANCE_INVOICE_CREATE",
+  "FINANCE_INVOICE_UPDATE",
+  "FINANCE_INVOICE_DELETE",
+  "FINANCE_PAYMENT_CREATE",
+  "ACADEMIC_EVENT_CREATE",
+  "ACADEMIC_EVENT_UPDATE",
+  "ACADEMIC_EVENT_DELETE",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -37,6 +44,13 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   BEHAVIOR_CREATE: "Tambah perilaku",
   BEHAVIOR_UPDATE: "Ubah perilaku",
   BEHAVIOR_DELETE: "Hapus perilaku",
+  FINANCE_INVOICE_CREATE: "Buat tagihan",
+  FINANCE_INVOICE_UPDATE: "Ubah tagihan",
+  FINANCE_INVOICE_DELETE: "Hapus tagihan",
+  FINANCE_PAYMENT_CREATE: "Catat pembayaran",
+  ACADEMIC_EVENT_CREATE: "Tambah event akademik",
+  ACADEMIC_EVENT_UPDATE: "Ubah event akademik",
+  ACADEMIC_EVENT_DELETE: "Hapus event akademik",
 };
 
 export const AUDIT_ACTION_BADGE: Record<
@@ -57,6 +71,13 @@ export const AUDIT_ACTION_BADGE: Record<
   BEHAVIOR_CREATE: "lime",
   BEHAVIOR_UPDATE: "white",
   BEHAVIOR_DELETE: "danger",
+  FINANCE_INVOICE_CREATE: "purple",
+  FINANCE_INVOICE_UPDATE: "white",
+  FINANCE_INVOICE_DELETE: "danger",
+  FINANCE_PAYMENT_CREATE: "lime",
+  ACADEMIC_EVENT_CREATE: "purple",
+  ACADEMIC_EVENT_UPDATE: "white",
+  ACADEMIC_EVENT_DELETE: "danger",
 };
 
 export function isAuditAction(value: string): value is AuditAction {
