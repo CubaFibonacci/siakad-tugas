@@ -11,15 +11,6 @@ export type ApiAuthResult =
   | { ok: true; user: SessionUser }
   | { ok: false; response: NextResponse };
 
-/**
- * Guard untuk Route Handler.
- *
- * - Tanpa sesi valid → 401
- * - Sesi valid tetapi role tidak diizinkan → 403
- *
- * Role selalu dibaca ulang dari database melalui getSessionUser(), bukan
- * hanya dari klaim JWT.
- */
 export async function requireApiRole(
   ...roles: AppRole[]
 ): Promise<ApiAuthResult> {

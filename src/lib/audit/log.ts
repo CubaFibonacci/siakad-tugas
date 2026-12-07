@@ -29,11 +29,6 @@ type AuditEvent = {
   request?: Request;
 };
 
-/**
- * Audit log bersifat best-effort: kegagalan menulis log tidak boleh membuat
- * operasi utama (mis. login) gagal. Jangan pernah mengirim password, NIK,
- * token, atau data sensitif lain ke metadata.
- */
 export async function recordAuditEvent(event: AuditEvent): Promise<void> {
   try {
     await prisma.auditLog.create({

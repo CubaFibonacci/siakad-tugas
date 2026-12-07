@@ -12,7 +12,7 @@ export const BEHAVIOR_CATEGORY_LABELS: Record<
   CATATAN: "Catatan",
 };
 
-const CATEGORY_BADGE: Record<
+export const BEHAVIOR_CATEGORY_BADGE: Record<
   BehaviorCategoryValue,
   "lime" | "danger" | "white"
 > = {
@@ -61,7 +61,7 @@ export function BehaviorTable({
                 {formatDate(log.tanggal)}
               </Td>
               <Td>
-                <Badge variant={CATEGORY_BADGE[log.kategori]}>
+                <Badge variant={BEHAVIOR_CATEGORY_BADGE[log.kategori]}>
                   {BEHAVIOR_CATEGORY_LABELS[log.kategori]}
                 </Badge>
               </Td>

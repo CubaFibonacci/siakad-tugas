@@ -1,15 +1,3 @@
-/**
- * Uji E2E Tahap 3: CRUD Admin, penautan anak, kepemilikan data Dosen,
- * read-only Mahasiswa, isolasi Orang Tua, CSRF, dan akun nonaktif.
- *
- * Prasyarat:
- *   npm run build
- *   npx next start -p 3100
- *   node scripts/verify-stage3-e2e.mjs
- *
- * Data uji dibuat dengan awalan `stage3.` lalu dihapus kembali di akhir.
- */
-
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 
 const failures = [];
@@ -95,7 +83,6 @@ async function main() {
     );
   }
 
-  // ── Sesi semua peran ────────────────────────────────────────────────────
   const adminLogin = await login("admin@siakad.test", "Admin#2026");
   const dosenLogin = await login("dosen@siakad.test", "Dosen#2026");
   const mhs1Login = await login("mahasiswa1@siakad.test", "Mhs1#2026");
@@ -141,7 +128,6 @@ async function main() {
       try {
         await raw(path, { method: "DELETE", cookie, origin: BASE });
       } catch {
-        // Abaikan kegagalan cleanup.
       }
     };
 
@@ -164,7 +150,6 @@ async function main() {
   }
 
   try {
-    // ── 1. Admin: daftar & CRUD pengguna ──────────────────────────────────
     console.log("\n— Admin: pengguna —");
 
     const userList = await json("/api/admin/users", { cookie: admin });
@@ -365,8 +350,6 @@ async function main() {
     const deactivateRedirected =
       sessionAfterDeactivate.status === 307 &&
       urlPath(sessionAfterDeactivate) === "/api/auth/clear-session";
-    // Next.js 16 dapat melakukan redirect streaming: status 200 dengan
-    // instruksi NEXT_REDIRECT di body. Yang penting: data tidak dikirim.
     const deactivateStreamed =
       sessionAfterDeactivate.status === 200 &&
       sessionAfterDeactivateHtml.includes("/api/auth/clear-session");
@@ -449,7 +432,6 @@ async function main() {
       `status=${csrfCreate.response.status}`,
     );
 
-    // ── 2. Admin: tautan anak & verifikasi Orang Tua ──────────────────────
     console.log("\n— Admin: tautan anak & isolasi ORTU —");
 
     const createdParent = await json("/api/admin/users", {
@@ -655,7 +637,6 @@ async function main() {
     );
     tempStudentUserId = null;
 
-    // ── 3. Dosen: kepemilikan nilai & perilaku ────────────────────────────
     console.log("\n— Dosen: kepemilikan data —");
 
     const dosenStudents = await json("/api/dosen/students", { cookie: dosen });
@@ -862,7 +843,6 @@ async function main() {
       `status=${dosenAdminAccess.response.status}`,
     );
 
-    // ── 4. Mahasiswa: read-only & data dari sesi ──────────────────────────
     console.log("\n— Mahasiswa: read-only —");
 
     const mhsGrades = await json("/api/mahasiswa/grades", { cookie: mhs1 });
@@ -930,7 +910,6 @@ async function main() {
       mhsOrtuAccess.response.status === 403,
     );
 
-    // ── 5. Orang Tua demo: isolasi ketat ──────────────────────────────────
     console.log("\n— Orang Tua: isolasi data —");
 
     const ortuChildren = await json("/api/ortu/children", { cookie: ortu });
@@ -1046,7 +1025,6 @@ async function main() {
       `status=${ortuWrite.response.status}`,
     );
 
-    // ── 6. Mahasiswa #2 tetap tidak terhubung ─────────────────────────────
     console.log("\n— Mahasiswa #2: tanpa tautan —");
 
     const mhs2Grades = await json("/api/mahasiswa/grades", { cookie: mhs2 });
@@ -1064,7 +1042,6 @@ async function main() {
       mhs2Ortu.response.status === 403,
     );
 
-    // ── 6. Smoke test halaman UI Tahap 3 ──────────────────────────────────
     console.log("\n— Halaman UI Tahap 3 —");
 
     const pageChecks = [

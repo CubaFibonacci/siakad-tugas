@@ -30,7 +30,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Table, TableEmpty, Td, Th } from "@/components/ui/table";
 import { apiFetch } from "@/lib/client/api";
-import { toGradeLetter } from "@/lib/academic";
+import { gradeBadgeVariant, toGradeLetter } from "@/lib/academic";
 import type {
   GradeRow,
   LecturerOption,
@@ -67,13 +67,6 @@ function formFromGrade(grade: GradeRow): GradeFormState {
     nilaiAngka: String(grade.nilaiAngka),
     semester: String(grade.semester),
   };
-}
-
-function letterVariant(letter: string): "lime" | "purple" | "white" | "danger" {
-  if (letter.startsWith("A")) return "lime";
-  if (letter.startsWith("B")) return "purple";
-  if (letter.startsWith("C")) return "white";
-  return "danger";
 }
 
 export function AdminGradeManager({
@@ -438,7 +431,7 @@ export function AdminGradeManager({
                 {previewLetter ? (
                   <p className="flex items-center gap-2 text-xs font-bold text-ink/60">
                     Predikat nilai huruf:
-                    <Badge variant={letterVariant(previewLetter)}>
+                    <Badge variant={gradeBadgeVariant(previewLetter)}>
                       {previewLetter}
                     </Badge>
                   </p>
@@ -558,7 +551,7 @@ export function AdminGradeManager({
                           <span className="text-sm font-bold">
                             {grade.nilaiAngka}
                           </span>
-                          <Badge variant={letterVariant(grade.nilaiHuruf)}>
+                          <Badge variant={gradeBadgeVariant(grade.nilaiHuruf)}>
                             {grade.nilaiHuruf}
                           </Badge>
                         </span>

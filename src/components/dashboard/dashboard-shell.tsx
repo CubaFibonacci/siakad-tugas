@@ -60,7 +60,6 @@ function setSidebarCollapsed(next: boolean) {
   try {
     window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
   } catch {
-    // Preferensi tetap berlaku untuk sesi halaman ini.
   }
 
   window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));

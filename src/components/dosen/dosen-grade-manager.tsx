@@ -33,6 +33,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Table, TableEmpty, Td, Th } from "@/components/ui/table";
 import { apiFetch } from "@/lib/client/api";
+import { gradeBadgeVariant } from "@/lib/academic";
 import type {
   GradeRow,
   LecturerClassOption,
@@ -72,13 +73,6 @@ function formFromGrade(grade: GradeRow): GradeFormState {
     nilaiAngka: String(grade.nilaiAngka),
     semester: String(grade.semester),
   };
-}
-
-function letterVariant(letter: string): "lime" | "purple" | "white" | "danger" {
-  if (letter.startsWith("A")) return "lime";
-  if (letter.startsWith("B")) return "purple";
-  if (letter.startsWith("C")) return "white";
-  return "danger";
 }
 
 const DosenGradeForm = memo(function DosenGradeForm({
@@ -470,7 +464,7 @@ const DosenGradeList = memo(function DosenGradeList({
                         <span className="text-sm font-bold">
                           {grade.nilaiAngka}
                         </span>
-                        <Badge variant={letterVariant(grade.nilaiHuruf)}>
+                        <Badge variant={gradeBadgeVariant(grade.nilaiHuruf)}>
                           {grade.nilaiHuruf}
                         </Badge>
                       </span>

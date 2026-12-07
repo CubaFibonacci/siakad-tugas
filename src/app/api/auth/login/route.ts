@@ -67,7 +67,6 @@ export async function POST(request: Request) {
       select: { id: true, role: true, passwordHash: true, isActive: true },
     });
 
-    // Selalu jalankan bcrypt.compare, bahkan saat user tidak ditemukan.
     const passwordValid = await verifyPassword(
       password,
       user?.passwordHash ?? null,
@@ -88,7 +87,6 @@ export async function POST(request: Request) {
         request,
       });
 
-      // Pesan seragam: jangan bocorkan apakah email terdaftar / akun aktif.
       return jsonError("Email atau password salah.", 401);
     }
 

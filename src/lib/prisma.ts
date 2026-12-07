@@ -1,11 +1,5 @@
 import { PrismaClient } from "@prisma/client";
 
-/**
- * Prisma Client singleton.
- *
- * Saat `next dev` melakukan hot reload, modul dapat dievaluasi ulang.
- * Menyimpan instance di `globalThis` mencegah pembuatan koneksi baru terus-menerus.
- */
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };

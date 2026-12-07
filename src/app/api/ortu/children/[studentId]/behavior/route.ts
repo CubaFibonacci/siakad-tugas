@@ -14,7 +14,6 @@ export async function GET(
 
   const { studentId } = await params;
 
-  // ANTI-IDOR: parentUserId diambil dari sesi, bukan dari URL/body.
   const allowed = await verifyParentAccess(auth.user.id, studentId);
 
   if (!allowed) {

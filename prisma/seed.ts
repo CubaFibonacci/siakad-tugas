@@ -10,17 +10,6 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-/**
- * SEED DEMO SIAKAD — HANYA UNTUK LINGKUNGAN LOKAL.
- *
- * Data sengaja dibuat untuk menguji isolasi akses Orang Tua:
- * - `ortu@siakad.test` HANYA tertaut ke mahasiswa #1 (Andi Pratama).
- * - Mahasiswa #2 (Siti Nurhaliza) TIDAK memiliki orang tua terdaftar,
- *   sehingga harus menghasilkan 403 bila diakses oleh ortu tersebut.
- *
- * Jangan pernah memakai kredensial demo ini di production.
- */
-
 const prisma = new PrismaClient();
 const BCRYPT_ROUNDS = 12;
 
@@ -52,7 +41,6 @@ const accounts = {
   },
 } as const;
 
-/** Konversi nilai angka (0–100) menjadi nilai huruf standar. */
 function toGradeLetter(score: number): string {
   if (score >= 85) return "A";
   if (score >= 80) return "A-";
@@ -66,13 +54,7 @@ function toGradeLetter(score: number): string {
   return "E";
 }
 
-/**
- * Paket kurikulum demo Semester 1–5.
- * Setiap baris menghasilkan satu Course + satu ClassSection + jadwal,
- * pendaftaran mahasiswa, absensi, tugas, dan nilai.
- */
 const courseCatalog = [
-  // Semester 1
   {
     kode: "TIF101",
     nama: "Pemrograman Dasar",
@@ -118,7 +100,6 @@ const courseCatalog = [
     tugas: "Ringkasan Perkembangan TI",
     tugasOffset: -230,
   },
-  // Semester 2
   {
     kode: "TIF201",
     nama: "Algoritma dan Struktur Data",
@@ -164,7 +145,6 @@ const courseCatalog = [
     tugas: "Website Profil Sederhana",
     tugasOffset: -170,
   },
-  // Semester 3
   {
     kode: "TIF301",
     nama: "Pemrograman Web",
@@ -225,7 +205,6 @@ const courseCatalog = [
     tugas: "Analisis Penjadwalan CPU",
     tugasOffset: -80,
   },
-  // Semester 4
   {
     kode: "TIF401",
     nama: "Rekayasa Perangkat Lunak",
@@ -271,7 +250,6 @@ const courseCatalog = [
     tugas: "Visualisasi Data Akademik",
     tugasOffset: -35,
   },
-  // Semester 5 (semester aktif)
   {
     kode: "TIF501",
     nama: "Proyek Akhir / Capstone",
@@ -328,7 +306,6 @@ function daysFromNow(days: number): Date {
   date.setDate(date.getDate() + days);
   return date;
 }
-
 
 async function upsertUser(
   email: string,
@@ -411,7 +388,6 @@ async function main() {
 
   console.log("🌱 Memulai seed demo SIAKAD…");
 
-  // Hash dibuat sekali per password unik agar seed lebih cepat.
   const [adminHash, dosenHash, mhs1Hash, mhs2Hash, ortuHash] =
     await Promise.all([
       bcrypt.hash(accounts.admin.password, BCRYPT_ROUNDS),
@@ -421,7 +397,6 @@ async function main() {
       bcrypt.hash(accounts.ortu.password, BCRYPT_ROUNDS),
     ]);
 
-  // ── Akun login ──────────────────────────────────────────────────────────
   await upsertUser(accounts.admin.email, adminHash, accounts.admin.role);
   const dosenUser = await upsertUser(
     accounts.dosen.email,
@@ -444,7 +419,6 @@ async function main() {
     accounts.ortu.role,
   );
 
-  // ── Profil dosen ────────────────────────────────────────────────────────
   const lecturer = await prisma.lecturer.upsert({
     where: { userId: dosenUser.id },
     update: {
@@ -460,7 +434,6 @@ async function main() {
     },
   });
 
-  // ── Profil mahasiswa ────────────────────────────────────────────────────
   const student1 = await prisma.student.upsert({
     where: { userId: mhs1User.id },
     update: {
@@ -499,7 +472,6 @@ async function main() {
     },
   });
 
-  // ── Profil orang tua ────────────────────────────────────────────────────
   const parent = await prisma.parent.upsert({
     where: { userId: ortuUser.id },
     update: {
@@ -513,8 +485,6 @@ async function main() {
     },
   });
 
-  // ── Tautan orang tua ↔ anak (HANYA anak #1) ─────────────────────────────
-  // Hapus tautan lain milik akun demo ini agar hasil seed deterministik.
   await prisma.parentStudent.deleteMany({
     where: {
       parentId: parent.id,
@@ -533,9 +503,6 @@ async function main() {
     create: { parentId: parent.id, studentId: student1.id },
   });
 
-  // ── Akademik lengkap Semester 1–5 ──────────────────────────────────────
-  // Setiap mata kuliah memiliki kelas, jadwal, mahasiswa terdaftar,
-  // absensi, tugas, dan nilai. Data inilah yang dipakai seluruh dashboard.
   for (const item of courseCatalog) {
     const course = await prisma.course.upsert({
       where: { kode: item.kode },
@@ -742,7 +709,6 @@ async function main() {
     ]);
   }
 
-  // ── Catatan perilaku ────────────────────────────────────────────────────
   await Promise.all([
     upsertBehaviorLog({
       id: "seed-behavior-001",
@@ -776,7 +742,6 @@ async function main() {
       kategori: BehaviorCategory.PELANGGARAN,
       deskripsi: "Terlambat mengumpulkan tugas besar selama dua hari.",
     }),
-    // Catatan milik mahasiswa #2 — dipakai untuk membuktikan isolasi data.
     upsertBehaviorLog({
       id: "seed-behavior-005",
       studentId: student2.id,
@@ -795,7 +760,6 @@ async function main() {
     }),
   ]);
 
-  // ── Keuangan demo ───────────────────────────────────────────────────────
   await prisma.financeInvoice.upsert({
     where: { id: "seed-invoice-001" },
     update: {
@@ -865,7 +829,6 @@ async function main() {
     },
   });
 
-  // Tagihan berjalan untuk memicu banner peringatan Orang Tua.
   await prisma.financeInvoice.upsert({
     where: { id: "seed-invoice-003" },
     update: {
@@ -910,7 +873,6 @@ async function main() {
     },
   });
 
-  // ── Kalender akademik demo ──────────────────────────────────────────────
   const academicEvents = [
     {
       id: "seed-event-001",

@@ -26,3 +26,10 @@ export function jsonOk<T>(data: T, status = 200) {
     { status, headers: NO_STORE_HEADERS },
   );
 }
+
+export function methodNotAllowed(allow: string) {
+  return new NextResponse(null, {
+    status: 405,
+    headers: { Allow: allow, "Cache-Control": "no-store" },
+  });
+}

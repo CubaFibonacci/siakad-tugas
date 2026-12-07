@@ -1,6 +1,3 @@
-// SIAKAD — Skema database
-// Provider: PostgreSQL (Supabase untuk production, PostgreSQL lokal untuk dev).
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,8 +7,6 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
-
-// ─── Enum ────────────────────────────────────────────────────────────────────
 
 enum Role {
   ADMIN
@@ -58,8 +53,6 @@ enum AttendanceStatus {
   IZIN
   ALFA
 }
-
-// ─── Akun & Profil ───────────────────────────────────────────────────────────
 
 model User {
   id           String   @id @default(cuid())
@@ -109,9 +102,6 @@ model Parent {
   children ParentStudent[]
 }
 
-/// Pivot many-to-many Orang Tua ↔ Mahasiswa.
-/// Hanya ADMIN yang boleh membuat/menghapus baris di tabel ini.
-/// Composite primary key mencegah tautan duplikat.
 model ParentStudent {
   parentId  String
   studentId String
@@ -127,7 +117,6 @@ model ParentStudent {
 model Lecturer {
   id               String                  @id @default(cuid())
   userId           String                  @unique
-  /// Dosen dapat memakai NIDN atau NIDK. Null berarti belum memiliki identitas.
   identifierType   LecturerIdentifierType?
   identifierNumber String?                 @unique
   nama             String
@@ -140,11 +129,6 @@ model Lecturer {
   @@index([nama])
 }
 
-// ─── Keamanan & Audit ───────────────────────────────────────────────────────
-
-/// Sesi aktif yang dirujuk oleh klaim `sid` pada JWT.
-/// Logout / reset password / deaktivasi menandai `revokedAt`, sehingga token
-/// lama tidak dapat dipakai lagi meskipun signature dan expiry masih valid.
 model UserSession {
   id        String    @id
   userId    String
@@ -158,9 +142,6 @@ model UserSession {
   @@index([expiresAt])
 }
 
-/// Jejak aktivitas keamanan dan perubahan data.
-/// `actorEmail` disimpan sebagai snapshot agar log tetap terbaca setelah akun
-/// dihapus. Jangan pernah menulis password, NIK, atau isi token ke metadata.
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
@@ -181,9 +162,6 @@ model AuditLog {
   @@index([action, createdAt])
 }
 
-/// Percobaan login yang GAGAL, dipakai untuk rate limiting berbasis database.
-/// Email disimpan ternormalisasi; IP disimpan sebagai hash agar tidak
-/// menyimpan alamat IP mentah. Baris lama dibersihkan secara oportunistik.
 model LoginAttempt {
   id        String   @id @default(cuid())
   email     String
@@ -195,10 +173,6 @@ model LoginAttempt {
   @@index([createdAt])
 }
 
-// ─── Data Akademik ───────────────────────────────────────────────────────────
-
-/// Katalog mata kuliah. Satu mata kuliah dapat dibuka pada beberapa kelas.
-/// `semester` di sini adalah semester paket kurikulum (1–5 pada data demo).
 model Course {
   id        String   @id @default(cuid())
   kode      String   @unique
@@ -215,9 +189,6 @@ model Course {
   @@index([nama])
 }
 
-/// Kelas konkret yang diampu satu dosen untuk satu mata kuliah.
-/// Mahasiswa terhubung melalui Enrollment. Semua akses dosen dibatasi
-/// oleh `lecturerId` pada tabel ini.
 model ClassSection {
   id         String   @id @default(cuid())
   courseId   String
@@ -254,7 +225,6 @@ model Enrollment {
 model ClassSchedule {
   id        String   @id @default(cuid())
   classId   String
-  /// 1 = Senin … 7 = Minggu.
   hari      Int
   mulai     String
   selesai   String
@@ -320,7 +290,6 @@ model Grade {
   id         String   @id @default(cuid())
   studentId  String
   lecturerId String
-  /// Relasi opsional untuk kompatibilitas nilai lama yang belum memiliki kelas.
   classId    String?
   courseId   String?
   mataKuliah String
@@ -336,7 +305,6 @@ model Grade {
   classSection ClassSection? @relation(fields: [classId], references: [id], onDelete: SetNull)
   course       Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
-  // Satu mahasiswa hanya boleh punya satu nilai per mata kuliah per semester.
   @@unique([studentId, mataKuliah, semester])
   @@index([lecturerId])
   @@index([classId])
@@ -359,11 +327,6 @@ model BehaviorLog {
   @@index([lecturerId])
 }
 
-// ─── Keuangan Akademik ───────────────────────────────────────────────────────
-
-/// Tagihan akademik per mahasiswa (SPP/UKT, praktikum, dan tagihan lain).
-/// `jumlahDibayar` disimpan sebagai cache dari total FinancePayment agar
-/// rekap dan status dapat dibaca tanpa agregasi berulang.
 model FinanceInvoice {
   id            String        @id @default(cuid())
   studentId     String
@@ -398,9 +361,6 @@ model FinancePayment {
   @@index([invoiceId, tanggalBayar])
 }
 
-// ─── Kalender Akademik ───────────────────────────────────────────────────────
-
-/// Jadwal akademik: masa KRS, UTS, UAS, libur, dan event kampus.
 model AcademicEvent {
   id        String            @id @default(cuid())
   judul     String

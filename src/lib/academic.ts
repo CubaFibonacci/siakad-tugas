@@ -1,7 +1,3 @@
-/**
- * Konversi nilai angka (0–100) menjadi nilai huruf standar.
- * Nilai huruf SELALU dihitung di server, tidak pernah diterima dari client.
- */
 export function toGradeLetter(score: number): string {
   if (score >= 85) return "A";
   if (score >= 80) return "A-";
@@ -23,7 +19,15 @@ export function averageScore(scores: number[]): number | null {
   return scores.reduce((total, score) => total + score, 0) / scores.length;
 }
 
-/** Bobot nilai huruf untuk perhitungan IPS/IPK (skala 4). */
+export function gradeBadgeVariant(
+  letter: string,
+): "lime" | "purple" | "white" | "danger" {
+  if (letter.startsWith("A")) return "lime";
+  if (letter.startsWith("B")) return "purple";
+  if (letter.startsWith("C")) return "white";
+  return "danger";
+}
+
 export const GRADE_POINTS: Record<string, number> = {
   A: 4,
   "A-": 3.7,
@@ -99,4 +103,3 @@ export function calculateGradeMetrics(
     ),
   };
 }
-

@@ -61,8 +61,6 @@ export async function POST(request: Request) {
   };
 
   if (data.classId) {
-    // ANTI-IDOR: kelas harus benar-benar diampu dosen dari sesi, dan
-    // mahasiswa harus terdaftar pada kelas tersebut.
     const classSection = await prisma.classSection.findFirst({
       where: { id: data.classId, lecturerId: auth.user.lecturerId },
       select: {
@@ -98,8 +96,6 @@ export async function POST(request: Request) {
       sks: classSection.course.sks,
     };
   } else {
-    // Jalur kompatibilitas endpoint lama: tetap wajib memiliki kelas
-    // yang diampu, tetapi nama mata kuliah dikirim eksplisit.
     const enrollment = await prisma.enrollment.findFirst({
       where: {
         studentId: data.studentId,

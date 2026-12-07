@@ -41,7 +41,6 @@ const identifierNumberSchema = z
   .trim()
   .regex(/^\d{8,20}$/, "Nomor identitas dosen harus 8–20 digit angka.");
 
-/** Alias lama agar klien/API versi sebelumnya tetap kompatibel. */
 const nidnSchema = identifierNumberSchema;
 
 const relationIdsSchema = z
@@ -109,7 +108,6 @@ export const updateUserSchema = z
     email: emailSchema.optional(),
     password: passwordSchema.optional(),
     role: roleSchema.optional(),
-    /** Wajib true saat role berubah; memaksa konfirmasi eksplisit dari UI. */
     confirmRoleChange: z.boolean().optional(),
     isActive: z.boolean().optional(),
     nama: nameSchema.optional(),

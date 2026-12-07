@@ -1,13 +1,6 @@
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-/**
- * Verifikasi cepat Tahap 1.
- * Fokus: integritas relasi dan kesiapan skenario uji isolasi data Orang Tua.
- *
- * Jalankan: npx tsx scripts/verify-stage1.ts
- */
-
 const prisma = new PrismaClient();
 const failures: string[] = [];
 
@@ -101,7 +94,6 @@ async function main() {
     );
   }
 
-  // Pastikan kredensial demo benar-benar dapat diverifikasi dan tidak plaintext.
   const credentials = [
     ["admin@siakad.test", "Admin#2026"],
     ["dosen@siakad.test", "Dosen#2026"],

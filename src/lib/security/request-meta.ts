@@ -2,11 +2,6 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-/**
- * Aplikasi diasumsikan berjalan di belakang reverse proxy tepercaya
- * (Vercel, Nginx, atau load balancer) yang menimpa header forwarded.
- * Jangan biarkan client menetapkan header ini secara langsung di production.
- */
 export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {

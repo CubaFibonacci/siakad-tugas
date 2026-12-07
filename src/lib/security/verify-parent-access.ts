@@ -2,20 +2,6 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 
-/**
- * ATURAN KEAMANAN INTI (ANTI-IDOR)
- *
- * Jangan pernah memanggil fungsi ini dengan `parentUserId` yang berasal dari
- * URL/body. Nilai tersebut wajib diambil dari sesi yang sudah terverifikasi.
- *
- * Alur:
- *   parentUserId (dari sesi) → Parent.userId → ParentStudent → studentId
- *
- * Mengembalikan true HANYA jika parent tersebut benar-benar tertaut ke
- * mahasiswa yang diminta. Semua kegagalan (input kosong, parent tidak ada,
- * atau tautan tidak ada) menghasilkan false — pemanggil API wajib
- * menerjemahkannya menjadi HTTP 403 Forbidden.
- */
 export async function verifyParentAccess(
   parentUserId: string,
   studentId: string,

@@ -4,10 +4,6 @@ import { SESSION_COOKIE } from "@/lib/auth/config";
 import { verifySessionToken } from "@/lib/auth/jwt";
 import { ROLE_HOME } from "@/lib/auth/roles";
 
-/**
- * Proxy = pertahanan lapis pertama untuk rute halaman.
- * Otorisasi data tetap WAJIB diulang di Server Component/Route Handler.
- */
 function harden(response: NextResponse): NextResponse {
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
   response.headers.set("Vary", "Cookie");

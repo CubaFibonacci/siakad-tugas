@@ -33,7 +33,11 @@ import type {
   AcademicEventRow,
   AcademicEventTypeValue,
 } from "@/lib/dto";
-import { formatDate } from "@/lib/format";
+import {
+  formatDate,
+  formatJakartaDateKey,
+  formatJakartaDateTimeInput,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const EVENT_TYPE_LABELS: Record<AcademicEventTypeValue, string> = {
@@ -80,23 +84,8 @@ type EventFormState = {
 
 type MonthState = { year: number; month: number };
 
-function jakartaKey(value: string | Date): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-
 function jakartaMonth(value: Date = new Date()): MonthState {
-  const key = jakartaKey(value);
+  const key = formatJakartaDateKey(value);
 
   return {
     year: Number(key.slice(0, 4)),
@@ -114,29 +103,6 @@ function shiftMonth(current: MonthState, delta: number): MonthState {
   return { year: date.getUTCFullYear(), month: date.getUTCMonth() };
 }
 
-function toJakartaInput(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "00";
-
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}
-
 function fromJakartaInput(value: string): string {
   if (!value) {
     return "";
@@ -149,7 +115,7 @@ function emptyForm(): EventFormState {
   return {
     judul: "",
     tipe: "EVENT",
-    mulai: `${jakartaKey(new Date())}T00:00`,
+    mulai: `${formatJakartaDateKey(new Date())}T00:00`,
     selesai: "",
     lokasi: "",
     deskripsi: "",
@@ -160,8 +126,8 @@ function formFromEvent(event: AcademicEventRow): EventFormState {
   return {
     judul: event.judul,
     tipe: event.tipe,
-    mulai: toJakartaInput(event.mulai),
-    selesai: event.selesai ? toJakartaInput(event.selesai) : "",
+    mulai: formatJakartaDateTimeInput(event.mulai),
+    selesai: event.selesai ? formatJakartaDateTimeInput(event.selesai) : "",
     lokasi: event.lokasi ?? "",
     deskripsi: event.deskripsi ?? "",
   };
@@ -172,7 +138,7 @@ function eventDateLabel(event: AcademicEventRow): string {
     return formatDate(event.mulai);
   }
 
-  if (jakartaKey(event.mulai) === jakartaKey(event.selesai)) {
+  if (formatJakartaDateKey(event.mulai) === formatJakartaDateKey(event.selesai)) {
     return formatDate(event.mulai);
   }
 
@@ -201,8 +167,8 @@ export function AdminCalendarManager({
     const map = new Map<string, AcademicEventRow[]>();
 
     for (const event of events) {
-      const startKey = jakartaKey(event.mulai);
-      const endKey = event.selesai ? jakartaKey(event.selesai) : startKey;
+      const startKey = formatJakartaDateKey(event.mulai);
+      const endKey = event.selesai ? formatJakartaDateKey(event.selesai) : startKey;
 
       if (!startKey) {
         continue;
@@ -211,8 +177,8 @@ export function AdminCalendarManager({
       let cursor = new Date(`${startKey}T00:00:00+07:00`);
       let guard = 0;
 
-      while (jakartaKey(cursor) <= endKey && guard < 120) {
-        const key = jakartaKey(cursor);
+      while (formatJakartaDateKey(cursor) <= endKey && guard < 120) {
+        const key = formatJakartaDateKey(cursor);
         const current = map.get(key) ?? [];
         current.push(event);
         map.set(key, current);
@@ -256,8 +222,8 @@ export function AdminCalendarManager({
   }).format(new Date(Date.UTC(view.year, view.month, 1)));
 
   const monthEvents = events.filter((event) => {
-    const start = jakartaKey(event.mulai);
-    const end = event.selesai ? jakartaKey(event.selesai) : start;
+    const start = formatJakartaDateKey(event.mulai);
+    const end = event.selesai ? formatJakartaDateKey(event.selesai) : start;
     const startMonth = start.slice(0, 7);
     const endMonth = end.slice(0, 7);
     const target = monthKey(view);
@@ -265,7 +231,7 @@ export function AdminCalendarManager({
     return startMonth <= target && endMonth >= target;
   });
 
-  const todayKey = jakartaKey(new Date());
+  const todayKey = formatJakartaDateKey(new Date());
 
   function updateForm<K extends keyof EventFormState>(
     key: K,

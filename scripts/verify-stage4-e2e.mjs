@@ -1,22 +1,3 @@
-/**
- * Uji E2E Tahap 4: pengerasan production.
- *
- * Cakupan:
- * - security headers pada respons aplikasi
- * - rate limiting login (429 + Retry-After)
- * - audit log untuk auth dan mutasi Admin
- * - pencabutan sesi saat logout dan reset password
- * - isolasi endpoint audit ke ADMIN
- *
- * Prasyarat:
- *   npm run build
- *   npx next start -p 3100
- *   node scripts/verify-stage4-e2e.mjs
- *
- * Data uji dibuat dengan awalan `stage4.` lalu dihapus kembali di akhir.
- * Audit log sengaja tidak dihapus karena merupakan jejak permanen.
- */
-
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 
 const failures = [];
@@ -141,12 +122,10 @@ async function main() {
         origin: BASE,
       });
     } catch {
-      // Abaikan kegagalan cleanup.
     }
   }
 
   try {
-    // ── 1. Security headers ───────────────────────────────────────────────
     console.log("\n— Security headers —");
     check(
       "X-Content-Type-Options: nosniff",
@@ -184,7 +163,6 @@ async function main() {
       health.headers.get("x-powered-by") === null,
     );
 
-    // ── 2. Audit hanya untuk Admin ────────────────────────────────────────
     console.log("\n— Otorisasi audit log —");
     const auditAnonymous = await json("/api/admin/audit");
     check(
@@ -200,7 +178,6 @@ async function main() {
       `status=${auditDosen.response.status}`,
     );
 
-    // ── 3. Rate limiting login ────────────────────────────────────────────
     console.log("\n— Rate limiting login —");
     const rateEmail = `stage4.rate.${stamp}.${suffix}@siakad.test`;
     const failedStatuses = [];
@@ -241,7 +218,6 @@ async function main() {
       `status=${adminAfterLimit.response.status}`,
     );
 
-    // ── 4. Sesi dicabut saat logout ──────────────────────────────────────
     console.log("\n— Session revocation: logout —");
     const mahasiswaLogin = await login(
       "mahasiswa1@siakad.test",
@@ -278,7 +254,6 @@ async function main() {
       `status=${afterLogoutApi.response.status}`,
     );
 
-    // ── 5. Reset password mencabut sesi lama ─────────────────────────────
     console.log("\n— Session revocation: reset password —");
     const created = await json("/api/admin/users", {
       method: "POST",
@@ -384,7 +359,6 @@ async function main() {
       `status=${sessionAfterDeactivate.response.status}`,
     );
 
-    // ── 6. Audit log ─────────────────────────────────────────────────────
     console.log("\n— Audit log —");
     const audit = await json("/api/admin/audit?limit=200", { cookie: admin });
     const auditRows = Array.isArray(audit.data?.data) ? audit.data.data : [];

@@ -2,10 +2,6 @@ export type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string; status: number };
 
-/**
- * Fetch JSON dengan penanganan error seragam.
- * Cookie sesi HttpOnly ikut terkirim karena request bersifat same-origin.
- */
 export async function apiFetch<T>(
   input: string,
   init: RequestInit = {},

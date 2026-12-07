@@ -1,10 +1,9 @@
 import bcrypt from "bcryptjs";
-import { NextResponse } from "next/server";
 
 import { recordAuditEvent } from "@/lib/audit/log";
 import { requireApiRole } from "@/lib/auth/api";
 import { prisma } from "@/lib/prisma";
-import { jsonError, jsonOk } from "@/lib/api/response";
+import { jsonError, jsonOk, methodNotAllowed } from "@/lib/api/response";
 import {
   prismaErrorCode,
   uniqueConstraintMessage,
@@ -224,22 +223,13 @@ export async function POST(request: Request) {
 }
 
 export function PUT() {
-  return new NextResponse(null, {
-    status: 405,
-    headers: { Allow: "GET, POST", "Cache-Control": "no-store" },
-  });
+  return methodNotAllowed("GET, POST");
 }
 
 export function PATCH() {
-  return new NextResponse(null, {
-    status: 405,
-    headers: { Allow: "GET, POST", "Cache-Control": "no-store" },
-  });
+  return methodNotAllowed("GET, POST");
 }
 
 export function DELETE() {
-  return new NextResponse(null, {
-    status: 405,
-    headers: { Allow: "GET, POST", "Cache-Control": "no-store" },
-  });
+  return methodNotAllowed("GET, POST");
 }

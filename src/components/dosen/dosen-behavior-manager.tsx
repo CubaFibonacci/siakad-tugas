@@ -19,6 +19,10 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  BEHAVIOR_CATEGORY_BADGE,
+  BEHAVIOR_CATEGORY_LABELS,
+} from "@/components/academic/behavior-table";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -42,22 +46,9 @@ import type {
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const CATEGORY_LABELS: Record<BehaviorCategoryValue, string> = {
-  POSITIF: "Positif",
-  PELANGGARAN: "Pelanggaran",
-  CATATAN: "Catatan",
-};
-
-const CATEGORY_BADGE: Record<
-  BehaviorCategoryValue,
-  "lime" | "danger" | "white"
-> = {
-  POSITIF: "lime",
-  PELANGGARAN: "danger",
-  CATATAN: "white",
-};
-
-const CATEGORIES = Object.keys(CATEGORY_LABELS) as BehaviorCategoryValue[];
+const CATEGORIES = Object.keys(
+  BEHAVIOR_CATEGORY_LABELS,
+) as BehaviorCategoryValue[];
 
 type BehaviorFormState = {
   studentId: string;
@@ -284,7 +275,7 @@ const DosenBehaviorForm = memo(function DosenBehaviorForm({
               >
                 {CATEGORIES.map((category) => (
                   <option key={category} value={category}>
-                    {CATEGORY_LABELS[category]}
+                    {BEHAVIOR_CATEGORY_LABELS[category]}
                   </option>
                 ))}
               </Select>
@@ -420,8 +411,8 @@ const DosenBehaviorList = memo(function DosenBehaviorList({
                       {formatDate(log.tanggal)}
                     </Td>
                     <Td>
-                      <Badge variant={CATEGORY_BADGE[log.kategori]}>
-                        {CATEGORY_LABELS[log.kategori]}
+                      <Badge variant={BEHAVIOR_CATEGORY_BADGE[log.kategori]}>
+                        {BEHAVIOR_CATEGORY_LABELS[log.kategori]}
                       </Badge>
                     </Td>
                     <Td>
@@ -541,7 +532,7 @@ export function DosenBehaviorManager({
     async (log: BehaviorRow) => {
       if (
         !window.confirm(
-          `Hapus catatan ${CATEGORY_LABELS[log.kategori]} untuk ${log.studentNama}?`,
+          `Hapus catatan ${BEHAVIOR_CATEGORY_LABELS[log.kategori]} untuk ${log.studentNama}?`,
         )
       ) {
         return;

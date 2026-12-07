@@ -11,13 +11,6 @@ export type OrtuChildResolution = {
   denied: boolean;
 };
 
-/**
- * Menentukan anak yang boleh dilihat pada halaman Server Component.
- *
- * `parentUserId` berasal dari sesi. Jika halaman menerima `studentId` dari
- * query string (mis. ?anak=...), nilai itu TIDAK dipercaya sebelum
- * diverifikasi lewat verifyParentAccess().
- */
 export async function resolveOrtuChild(
   parentId: string,
   parentUserId: string,

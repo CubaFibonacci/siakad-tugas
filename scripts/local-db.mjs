@@ -2,18 +2,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * PostgreSQL lokal untuk development offline.
- * Memakai binary dari paket `@embedded-postgres/<platform>`.
- *
- *   node scripts/local-db.mjs start    # init (sekali) + start + buat database
- *   node scripts/local-db.mjs stop
- *   node scripts/local-db.mjs status
- *
- * Port: 55432 · User: postgres · Password: postgres · Database: siakad
- * Hanya untuk lokal. Untuk Supabase, isi DATABASE_URL & DIRECT_URL di .env.
- */
-
 const PORT = 55432;
 const DATABASE = "siakad";
 const ROOT = process.cwd();

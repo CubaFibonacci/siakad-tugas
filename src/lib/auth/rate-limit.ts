@@ -2,11 +2,9 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 
-/** Jendela pengamatan rate limit. */
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const LOGIN_WINDOW_SECONDS = LOGIN_WINDOW_MS / 1000;
 
-/** Maksimal kegagalan per email dan per IP dalam satu jendela. */
 const EMAIL_MAX_FAILURES = 5;
 const IP_MAX_FAILURES = 100;
 
@@ -26,10 +24,6 @@ type AttemptWhere = {
   createdAt: { gte: Date };
 };
 
-/**
- * Menghitung sisa waktu sampai jumlah kegagalan turun di bawah batas.
- * Jika count = 6 dan limit = 5, dua baris tertua harus kedaluwarsa.
- */
 async function retryAtFor(
   where: AttemptWhere,
   count: number,
@@ -122,7 +116,6 @@ export async function recordLoginFailure(
     data: { email, ipHash, createdAt: now },
   });
 
-  // Housekeeping oportunistik agar tabel tidak tumbuh tanpa batas.
   await prisma.loginAttempt
     .deleteMany({
       where: { createdAt: { lt: new Date(now.getTime() - ATTEMPT_RETENTION_MS) } },
@@ -132,11 +125,6 @@ export async function recordLoginFailure(
     });
 }
 
-/**
- * Login berhasil menghapus kuota gagal untuk email tersebut.
- * Kuota per IP sengaja tidak dihapus agar satu akun valid tidak bisa dipakai
- * untuk mereset proteksi credential stuffing dari IP yang sama.
- */
 export async function clearEmailLoginFailures(email: string): Promise<void> {
   await prisma.loginAttempt.deleteMany({ where: { email } });
 }

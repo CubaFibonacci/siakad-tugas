@@ -1,8 +1,3 @@
-/**
- * Daftar aksi audit yang dikenal aplikasi.
- * Disimpan sebagai string di database agar penambahan aksi baru tidak
- * memerlukan migrasi enum PostgreSQL.
- */
 export const AUDIT_ACTIONS = [
   "AUTH_LOGIN_SUCCESS",
   "AUTH_LOGIN_FAILED",

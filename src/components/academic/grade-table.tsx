@@ -1,14 +1,8 @@
 import { Table, TableEmpty, Td, Th } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { gradeBadgeVariant } from "@/lib/academic";
 import type { GradeRow } from "@/lib/dto";
 import { formatDateTime } from "@/lib/format";
-
-function letterVariant(letter: string): "lime" | "purple" | "white" | "danger" {
-  if (letter.startsWith("A")) return "lime";
-  if (letter.startsWith("B")) return "purple";
-  if (letter.startsWith("C")) return "white";
-  return "danger";
-}
 
 export function GradeTable({
   grades,
@@ -55,7 +49,7 @@ export function GradeTable({
               <Td className="text-xs font-bold">{grade.semester}</Td>
               <Td className="text-sm font-bold">{grade.nilaiAngka}</Td>
               <Td>
-                <Badge variant={letterVariant(grade.nilaiHuruf)}>
+                <Badge variant={gradeBadgeVariant(grade.nilaiHuruf)}>
                   {grade.nilaiHuruf}
                 </Badge>
               </Td>

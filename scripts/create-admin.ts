@@ -4,23 +4,6 @@ import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
-/**
- * Membuat satu akun ADMIN awal tanpa menyeed data demo.
- *
- * Pemakaian (PowerShell):
- *   $env:BOOTSTRAP_ADMIN_EMAIL="admin@kampus.ac.id"
- *   $env:BOOTSTRAP_ADMIN_PASSWORD="password-kuat-minimal-12"
- *   npm run admin:create
- *
- * Skrip bersifat idempoten:
- * - email belum ada  → akun ADMIN dibuat
- * - email sudah ADMIN → tidak ada perubahan
- * - email sudah role lain → gagal, tidak menimpa akun
- *
- * Jangan menaruh password asli di .env secara permanen. Gunakan environment
- * variable sekali pakai, lalu hapus setelah akun berhasil dibuat.
- */
-
 const BCRYPT_ROUNDS = 12;
 
 const inputSchema = z.object({
@@ -105,8 +88,6 @@ async function main() {
     select: { id: true },
   });
 
-  // Jejak bootstrap bersifat best-effort; kegagalan audit tidak membatalkan
-  // pembuatan admin.
   await prisma.auditLog
     .create({
       data: {

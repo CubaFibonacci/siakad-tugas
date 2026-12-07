@@ -14,17 +14,6 @@ import {
 import { verifyParentAccess } from "../src/lib/security/verify-parent-access";
 import { prisma } from "../src/lib/prisma";
 
-/**
- * Verifikasi Tahap 2.
- * Fokus: keutuhan token sesi dan isolasi akses Orang Tua (anti-IDOR).
- *
- * Jalankan:
- *   node --conditions=react-server --import tsx scripts/verify-stage2.ts
- *
- * Flag `--conditions=react-server` membuat paket `server-only` dapat
- * diimpor di luar bundler Next.js.
- */
-
 const failures: string[] = [];
 
 function check(label: string, condition: boolean, detail?: string) {
@@ -57,7 +46,6 @@ async function makeToken(
 async function main() {
   console.log("🔎 Memverifikasi autentikasi & isolasi akses Tahap 2…\n");
 
-  // ── Data seed yang menjadi acuan ────────────────────────────────────────
   const ortuUser = await prisma.user.findUnique({
     where: { email: "ortu@siakad.test" },
     select: { id: true, role: true, parent: { select: { id: true } } },
@@ -98,7 +86,6 @@ async function main() {
     throw new Error("Seed belum dijalankan. Jalankan `npx prisma db seed`.");
   }
 
-  // ── 1. JWT round-trip ───────────────────────────────────────────────────
   console.log("\n— JWT —");
   const token = await signSessionToken({
     userId: ortuUser.id,
@@ -138,7 +125,6 @@ async function main() {
     !token.includes(student1.nik) && !token.includes(student2.nik),
   );
 
-  // ── 2. Token dirusak / dipalsukan ───────────────────────────────────────
   const [header, body, signature] = token.split(".");
   const tamperedSignature = `${header}.${body}.${signature.slice(0, -4)}AAAA`;
   check(
@@ -174,7 +160,6 @@ async function main() {
     )) === null,
   );
 
-  // ── 3. Klaim token tidak valid ──────────────────────────────────────────
   const now = Math.floor(Date.now() / 1000);
   check(
     "Token kedaluwarsa ditolak",
@@ -201,7 +186,6 @@ async function main() {
     )) === null,
   );
 
-  // ── 4. Konfigurasi secret ───────────────────────────────────────────────
   const originalSecret = process.env.AUTH_SECRET;
   process.env.AUTH_SECRET = "pendek";
   let shortSecretRejected = false;
@@ -213,7 +197,6 @@ async function main() {
   process.env.AUTH_SECRET = originalSecret;
   check("AUTH_SECRET pendek ditolak", shortSecretRejected);
 
-  // ── 5. verifyParentAccess — kasus positif ───────────────────────────────
   console.log("\n— Isolasi Orang Tua (anti-IDOR) —");
   check(
     "Ortu demo boleh mengakses anak tertaut (mahasiswa #1)",
@@ -225,7 +208,6 @@ async function main() {
       true,
   );
 
-  // ── 6. verifyParentAccess — kasus negatif ───────────────────────────────
   check(
     "Ortu demo DITOLAK mengakses mahasiswa #2",
     (await verifyParentAccess(ortuUser.id, student2.id)) === false,
@@ -259,7 +241,6 @@ async function main() {
     (await verifyParentAccess(ortuUser.id, "student-tidak-ada")) === false,
   );
 
-  // ── 7. Cakupan data nyata untuk ortu ────────────────────────────────────
   const parent = await prisma.parent.findUnique({
     where: { userId: ortuUser.id },
     select: {

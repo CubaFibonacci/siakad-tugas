@@ -12,6 +12,5 @@ export async function GET() {
     return jsonError("Profil mahasiswa tidak ditemukan.", 403);
   }
 
-  // studentId selalu dari sesi; query string tidak pernah dibaca.
   return jsonOk(await getGradesForStudent(auth.user.studentId));
 }

@@ -1,14 +1,3 @@
-/**
- * Uji E2E autentikasi, proteksi rute, dan isolasi data Orang Tua.
- *
- * Prasyarat: server SIAKAD berjalan dan database sudah di-seed.
- *   npm run build && npx next start -p 3100
- *   node scripts/verify-auth-e2e.mjs
- *
- * Tidak memakai browser: cookie dikelola manual agar setiap skenario
- * dapat diperiksa tanpa state yang saling memengaruhi.
- */
-
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 
 const failures = [];
@@ -80,7 +69,6 @@ async function main() {
   const health = await request("/login");
   check("Server dapat diakses dan /login terbuka", health.status === 200);
 
-  // ── 1. Akses tanpa sesi ─────────────────────────────────────────────────
   console.log("\n— Tanpa sesi —");
   for (const path of [
     "/dashboard",
@@ -101,7 +89,6 @@ async function main() {
   const forbiddenPage = await request("/forbidden");
   check("/forbidden tetap dapat dibuka tanpa sesi", forbiddenPage.status === 200);
 
-  // ── 2. Validasi & CSRF login ────────────────────────────────────────────
   console.log("\n— Login: validasi & CSRF —");
   const crossOrigin = await login(
     "admin@siakad.test",
@@ -155,7 +142,6 @@ async function main() {
   const invalidEmail = await login("bukan-email", "Apa#Saja2026");
   check("Format email tidak valid ditolak 400", invalidEmail.response.status === 400);
 
-  // ── 3. Login tiap role ──────────────────────────────────────────────────
   console.log("\n— Login tiap role —");
   const accounts = [
     {
@@ -233,7 +219,6 @@ async function main() {
     };
   }
 
-  // ── 4. Akses dashboard sesuai role ──────────────────────────────────────
   console.log("\n— Otorisasi rute per role —");
   for (const account of Object.values(sessions)) {
     if (!account.cookie) continue;
@@ -281,7 +266,6 @@ async function main() {
     );
   }
 
-  // ── 5. Cross-role harus 403 ─────────────────────────────────────────────
   console.log("\n— Cross-role (harus ditolak) —");
   const crossRoleCases = [
     ["ADMIN", "/dashboard/ortu"],
@@ -307,7 +291,6 @@ async function main() {
     );
   }
 
-  // ── 6. Isolasi data Orang Tua di HTML ───────────────────────────────────
   console.log("\n— Isolasi data Orang Tua —");
   const ortuCookie = sessions.ORTU.cookie;
   if (ortuCookie) {
@@ -340,7 +323,6 @@ async function main() {
     );
   }
 
-  // ── 7. Cookie tampering ─────────────────────────────────────────────────
   console.log("\n— Cookie tampering —");
   const adminCookie = sessions.ADMIN.cookie;
   if (adminCookie) {
@@ -360,7 +342,6 @@ async function main() {
     );
   }
 
-  // ── 8. Logout ───────────────────────────────────────────────────────────
   console.log("\n— Logout —");
   if (adminCookie) {
     const logout = await fetch(`${BASE}/api/auth/logout`, {

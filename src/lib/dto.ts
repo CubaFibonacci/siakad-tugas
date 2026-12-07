@@ -27,7 +27,6 @@ export type AdminLecturerProfile = {
   id: string;
   identifierType: LecturerIdentifierTypeValue | null;
   identifierNumber: string | null;
-  /** Alias kompatibilitas untuk konsumen lama yang masih membaca `nidn`. */
   nidn: string | null;
   nama: string;
   gradeCount: number;

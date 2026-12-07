@@ -9,10 +9,6 @@ import { SESSION_COOKIE } from "./config";
 import { verifySessionToken, type SessionPayload } from "./jwt";
 import { isAppRole, type AppRole } from "./roles";
 
-/**
- * Membaca cookie HttpOnly dan memverifikasi JWT.
- * Hasil di-cache per request agar layout & page tidak memverifikasi berkali-kali.
- */
 export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
@@ -35,11 +31,6 @@ export type SessionUser = {
   lecturerId: string | null;
 };
 
-/**
- * Sumber kebenaran role adalah database, bukan hanya klaim JWT.
- * Sesi juga harus masih ada, belum dicabut, dan belum kedaluwarsa.
- * Jika role berubah, user dihapus, atau sesi dicabut, token lama tidak berlaku.
- */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await getSession();
   if (!session) {
@@ -100,11 +91,6 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   };
 });
 
-/**
- * Guard untuk Server Component / layout.
- * Redirect ke clear-session jika token valid tetapi user sudah tidak valid,
- * sehingga tidak terjadi redirect loop antara /login dan /dashboard.
- */
 export async function requireSessionUser(): Promise<SessionUser> {
   const session = await getSession();
   if (!session) {

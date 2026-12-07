@@ -4,10 +4,6 @@ import { isSameOriginRequest } from "@/lib/auth/origin";
 
 import { jsonError } from "./response";
 
-/**
- * Pertahanan CSRF ringan untuk endpoint mutasi.
- * Mengembalikan response 403 jika request berasal dari origin lain.
- */
 export function rejectCrossOrigin(request: Request) {
   return isSameOriginRequest(request)
     ? null

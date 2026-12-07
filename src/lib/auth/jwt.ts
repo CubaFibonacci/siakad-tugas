@@ -14,10 +14,6 @@ export type SessionPayload = {
   sessionId: string;
 };
 
-/**
- * Token hanya memuat identitas minimum: user id, role, dan ID sesi.
- * Email, NIK, dan data pribadi lain tidak dimasukkan ke JWT.
- */
 export async function signSessionToken(
   payload: SessionPayload,
 ): Promise<string> {
@@ -33,10 +29,6 @@ export async function signSessionToken(
     .sign(getAuthSecret());
 }
 
-/**
- * Verifikasi signature, issuer, audience, dan masa berlaku.
- * Semua kegagalan diperlakukan sama: sesi tidak valid.
- */
 export async function verifySessionToken(
   token: string,
 ): Promise<SessionPayload | null> {

@@ -2,10 +2,6 @@ import "dotenv/config";
 
 import { defineConfig, env } from "prisma/config";
 
-/**
- * Konfigurasi Prisma (menggantikan blok `prisma` di package.json yang
- * sudah deprecated).
- */
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {

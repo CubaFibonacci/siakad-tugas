@@ -42,7 +42,6 @@ export async function PATCH(
   const { id } = await params;
   const data = parsed.data;
 
-  // Kepemilikan dicek di query: dosen hanya bisa menyentuh nilainya sendiri.
   const existing = await prisma.grade.findFirst({
     where: { id, lecturerId: auth.user.lecturerId },
     select: { id: true, nilaiAngka: true },

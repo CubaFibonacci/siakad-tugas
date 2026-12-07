@@ -32,14 +32,6 @@ const semesterSchema = z
 
 const classIdSchema = z.string().trim().min(1).max(64);
 
-/**
- * `lecturerId`, `nilaiHuruf`, dan `id` TIDAK boleh dikirim client.
- * Schema strict akan menolak properti tambahan.
- *
- * `classId` opsional dipertahankan untuk kompatibilitas endpoint lama.
- * Jika dikirim, server memverifikasi bahwa kelas diampu dosen pemanggil
- * dan mahasiswa benar-benar terdaftar pada kelas tersebut.
- */
 export const createGradeSchema = z
   .object({
     studentId: studentIdSchema,
@@ -61,9 +53,6 @@ export const updateGradeSchema = z
     message: "Tidak ada perubahan yang dikirim.",
   });
 
-/**
- * Admin boleh menentukan dosen pengampu karena tidak terikat sesi dosen.
- */
 export const createAdminGradeSchema = z
   .object({
     studentId: studentIdSchema,

@@ -40,7 +40,11 @@ import {
   INVOICE_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
 } from "@/lib/finance";
-import { formatCurrency, formatDate } from "@/lib/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatJakartaDateKey,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const STATUS_BADGE: Record<
@@ -68,17 +72,6 @@ type PaymentFormState = {
   tanggalBayar: string;
 };
 
-function jakartaDateInput(value: string | Date = new Date()): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-
 function fromJakartaDate(value: string): string {
   return `${value}T00:00:00+07:00`;
 }
@@ -89,7 +82,7 @@ function emptyInvoiceForm(students: StudentOption[]): InvoiceFormState {
     jenis: "",
     periode: "",
     jumlah: "",
-    jatuhTempo: jakartaDateInput(),
+    jatuhTempo: formatJakartaDateKey(),
     catatan: "",
   };
 }
@@ -100,7 +93,7 @@ function formFromInvoice(invoice: FinanceInvoiceRow): InvoiceFormState {
     jenis: invoice.jenis,
     periode: invoice.periode,
     jumlah: String(invoice.jumlah),
-    jatuhTempo: jakartaDateInput(invoice.jatuhTempo),
+    jatuhTempo: formatJakartaDateKey(invoice.jatuhTempo),
     catatan: invoice.catatan ?? "",
   };
 }
@@ -110,7 +103,7 @@ function emptyPaymentForm(remaining: number): PaymentFormState {
     jumlah: String(Math.max(remaining, 0)),
     metode: "TRANSFER",
     referensi: "",
-    tanggalBayar: jakartaDateInput(),
+    tanggalBayar: formatJakartaDateKey(),
   };
 }
 
