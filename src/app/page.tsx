@@ -1,225 +1,54 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight,
   BookOpen,
   Check,
-  Database,
-  Fingerprint,
   GraduationCap,
-  Layers,
-  Link2,
+  KeyRound,
   LockKeyhole,
-  ShieldAlert,
   ShieldCheck,
   UserRound,
   Users,
 } from "lucide-react";
 
+import { LoginForm } from "@/components/auth/login-form";
 import { Logo } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import PixelSwap from "@/components/ui/pixel-swap";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "SIAKAD — Sistem Informasi Akademik",
+  title: "SIAKAD — Masuk",
   description:
-    "Sistem Informasi Akademik dengan RBAC dan isolasi data ketat untuk Admin, Dosen, Mahasiswa, dan Orang Tua.",
+    "Masuk ke SIAKAD sebagai Admin, Dosen, Mahasiswa, atau Orang Tua. Satu pintu, hak akses berbeda.",
 };
 
 const roles = [
-  {
-    number: "01",
-    name: "Admin",
-    description:
-      "Kelola akun, tautkan orang tua ke mahasiswa, dan pantau seluruh data akademik.",
-    access: "Akses penuh",
-    icon: Users,
-    accent: "bg-brand",
-    badge: "purple" as const,
-  },
-  {
-    number: "02",
-    name: "Dosen",
-    description:
-      "Lihat mahasiswa, input nilai, dan catat perilaku atas nama dosen yang login.",
-    access: "Kelola nilai",
-    icon: BookOpen,
-    accent: "bg-lime",
-    badge: "lime" as const,
-  },
-  {
-    number: "03",
-    name: "Mahasiswa",
-    description:
-      "Lihat profil, transkrip nilai, dan catatan perilaku pribadi secara read-only.",
-    access: "Data sendiri",
-    icon: GraduationCap,
-    accent: "bg-white",
-    badge: "white" as const,
-  },
-  {
-    number: "04",
-    name: "Orang Tua",
-    description:
-      "Pantau perkembangan anak yang tertaut resmi. Tidak dapat melihat anak lain.",
-    access: "Anak sendiri",
-    icon: UserRound,
-    accent: "bg-cream",
-    badge: "outline" as const,
-  },
+  { label: "Admin", icon: Users },
+  { label: "Dosen", icon: BookOpen },
+  { label: "Mahasiswa", icon: GraduationCap },
+  { label: "Orang Tua", icon: UserRound },
 ];
 
-const securityChecks = [
+const demoAccounts = [
+  { role: "Admin", email: "admin@siakad.test", password: "Admin#2026" },
+  { role: "Dosen", email: "dosen@siakad.test", password: "Dosen#2026" },
   {
-    icon: Fingerprint,
-    title: "Identitas dari sesi",
-    description:
-      "userId selalu diambil dari JWT terverifikasi, bukan dari body atau URL.",
+    role: "Mahasiswa",
+    email: "mahasiswa1@siakad.test",
+    password: "Mhs1#2026",
   },
-  {
-    icon: Link2,
-    title: "Kepemilikan dicek ulang",
-    description:
-      "Setiap akses Orang Tua melewati tabel ParentStudent sebelum data dikirim.",
-  },
-  {
-    icon: ShieldAlert,
-    title: "Gagal berarti 403",
-    description:
-      "Tidak ada tautan, tidak ada data. Respons tidak membocorkan keberadaan anak lain.",
-  },
+  { role: "Orang Tua", email: "ortu@siakad.test", password: "Ortu#2026" },
 ];
 
-const tickerItems = [
-  "RBAC 4 PERAN",
-  "ANTI-IDOR",
-  "HTTPONLY COOKIE",
-  "PARENT-STUDENT CHECK",
-  "403 FORBIDDEN",
-  "POSTGRESQL / SUPABASE",
+const assurances = [
+  "Cookie HttpOnly, bukan localStorage",
+  "Role diverifikasi ulang ke database",
+  "Orang tua hanya melihat anak tertaut",
 ];
-
-type SecurityPreviewProps = {
-  variant: "verified" | "blocked";
-};
-
-function SecurityPreviewCard({ variant }: SecurityPreviewProps) {
-  const isBlocked = variant === "blocked";
-  const Icon = isBlocked ? ShieldAlert : ShieldCheck;
-
-  return (
-    <div
-      className={cn(
-        "flex h-full w-full flex-col justify-between",
-        isBlocked ? "bg-ink text-white" : "bg-white text-ink",
-      )}
-    >
-      <div
-        className={cn(
-          "flex items-center justify-between gap-3 border-b-2 border-ink px-4 py-3 sm:px-6",
-          isBlocked ? "bg-lime text-ink" : "bg-ink text-white",
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <Icon
-            className={cn("h-4 w-4", !isBlocked && "text-lime")}
-            aria-hidden="true"
-          />
-          <p className="font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
-            {isBlocked ? "Proteksi Anti-IDOR" : "Akses terverifikasi"}
-          </p>
-        </div>
-        <span
-          className={cn(
-            "rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold",
-            isBlocked
-              ? "bg-ink text-lime"
-              : "border border-ink bg-lime text-ink",
-          )}
-        >
-          {isBlocked ? "403 FORBIDDEN" : "200 OK"}
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p
-              className={cn(
-                "font-mono text-[10px] font-bold tracking-[0.2em] uppercase",
-                isBlocked ? "text-white/50" : "text-ink/45",
-              )}
-            >
-              {isBlocked ? "Isolasi server" : "ParentStudent"}
-            </p>
-            <p className="mt-1 font-display text-2xl leading-none sm:text-3xl">
-              {isBlocked ? "Akses ditolak." : "Anak tertaut."}
-            </p>
-          </div>
-          <span
-            className={cn(
-              "rounded-lg border-2 bg-brand px-2.5 py-1 font-mono text-xs font-bold text-ink",
-              isBlocked ? "border-white/25" : "border-ink shadow-brutal-sm",
-            )}
-          >
-            {isBlocked ? "403" : "R1-5A"}
-          </span>
-        </div>
-
-        <div
-          className={cn(
-            "rounded-xl p-3 font-mono text-[11px] leading-5 sm:p-3.5 sm:leading-6",
-            isBlocked
-              ? "border border-white/20 bg-white/10"
-              : "border-2 border-ink bg-cream shadow-brutal-sm",
-          )}
-        >
-          <p className={isBlocked ? "text-white/50" : "text-ink/45"}>
-            {isBlocked
-              ? "// ditolak sebelum data diambil"
-              : "// tautan resmi ditemukan"}
-          </p>
-          <p className={cn("font-bold", isBlocked && "text-lime")}>
-            {isBlocked
-              ? "verifyParentAccess(userId, otherId)"
-              : "verifyParentAccess(userId, studentId)"}
-          </p>
-          <p className={isBlocked ? "text-white/80" : "text-ink/70"}>
-            {isBlocked ? "→ false · " : "→ true · "}
-            <span
-              className={cn("font-bold", isBlocked ? "text-white" : "text-ink")}
-            >
-              {isBlocked ? "403" : "Data dikirim"}
-            </span>
-          </p>
-        </div>
-
-        <div
-          className={cn(
-            "flex items-center justify-between border-t border-dashed pt-3 font-mono text-[10px] sm:text-[11px]",
-            isBlocked
-              ? "border-white/20 text-white/60"
-              : "border-t-2 border-ink/15 text-ink/55",
-          )}
-        >
-          <span>
-            {isBlocked ? "Tidak ada kebocoran data" : "JWT · HttpOnly · RBAC"}
-          </span>
-          <span
-            className={cn("font-bold", isBlocked ? "text-lime" : "text-ink")}
-          >
-            {isBlocked ? "TERBLOKIR" : "Arahkan kursor →"}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function Home() {
+  const showDemoAccounts = process.env.NODE_ENV !== "production";
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper">
       <div
@@ -232,339 +61,159 @@ export default function Home() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-64 -left-16 h-28 w-28 rotate-12 border-2 border-ink bg-lime shadow-brutal"
+        className="pointer-events-none absolute bottom-16 -left-12 h-40 w-40 rotate-12 border-2 border-ink bg-lime shadow-brutal"
       />
 
-      <header className="relative border-b-2 border-ink bg-paper">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-6 sm:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <Logo />
-
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="hidden sm:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Portal resmi
+            </Badge>
             <Link
-              href="/login"
-              className={buttonStyles({ variant: "primary", size: "md" })}
+              href="#login"
+              className="text-xs font-bold text-ink/60 underline decoration-dotted underline-offset-4 hover:text-ink"
             >
               Masuk
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div
-        aria-hidden="true"
-        className="relative overflow-hidden border-b-2 border-ink bg-ink py-2.5 text-white"
-      >
-        <div className="animate-marquee flex w-max items-center gap-6 whitespace-nowrap">
-          {[...tickerItems, ...tickerItems].map((item, index) => (
-            <span
-              key={`${item}-${index}`}
-              className="flex items-center gap-6 font-mono text-[11px] font-bold tracking-[0.18em]"
-            >
-              {item}
-              <span className="h-1.5 w-1.5 rounded-full bg-lime" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <main className="relative mx-auto w-full max-w-7xl px-5 sm:px-8">
-        <section className="grid items-center gap-12 py-14 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:py-20">
-          <div>
-            <Badge variant="purple">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        <main className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14 lg:py-12">
+          <section className="order-2 max-w-xl lg:order-1">
+            <Badge variant="lime">
+              <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
               Sistem Informasi Akademik
             </Badge>
 
-            <h1 className="mt-6 font-display text-[2.9rem] leading-[0.92] tracking-tight text-balance sm:text-6xl lg:text-7xl">
-              Satu kampus.{" "}
+            <h1 className="mt-5 font-display text-4xl leading-[0.94] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              Satu portal untuk{" "}
               <span className="relative inline-block">
-                <span className="relative z-10">Empat peran.</span>
+                <span className="relative z-10">empat peran</span>
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-1.5 z-0 h-4 -rotate-1 bg-lime"
+                  className="absolute inset-x-0 bottom-1 z-0 h-3 -rotate-1 bg-brand sm:h-4"
                 />
-              </span>{" "}
-              Nol kebocoran data.
+              </span>
+              .
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-7 text-ink/70 sm:text-lg">
-              SIAKAD memisahkan data setiap peran di level server. Akun Orang
-              Tua hanya bisa membaca anak yang tertaut resmi — mengubah URL
-              tidak akan membuka akses tambahan.
+            <p className="mt-5 max-w-lg text-sm leading-7 text-ink/65 sm:text-base">
+              Masuk sekali, langsung menuju dashboard sesuai role. Admin
+              mengelola data, Dosen mengampu kelas, Mahasiswa memantau
+              akademik, dan Orang Tua mengikuti perkembangan anak yang tertaut.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/login"
-                className={buttonStyles({ variant: "primary", size: "lg" })}
-              >
-                Masuk ke dashboard
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="#peran"
-                className={buttonStyles({ variant: "outline", size: "lg" })}
-              >
-                <Layers className="h-4 w-4" aria-hidden="true" />
-                Lihat pembagian peran
-              </Link>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {roles.map((role) => {
+                const Icon = role.icon;
+                return (
+                  <span
+                    key={role.label}
+                    className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold shadow-brutal-sm"
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {role.label}
+                  </span>
+                );
+              })}
             </div>
 
-            <ul className="mt-8 grid gap-2.5 sm:grid-cols-2">
-              {[
-                "Cookie HttpOnly, bukan localStorage",
-                "Role dicek ulang ke database",
-                "Akses ortu lewat ParentStudent",
-                "Tidak ada pendaftaran publik",
-              ].map((item) => (
+            <ul className="mt-7 grid gap-2.5 sm:grid-cols-2">
+              {assurances.map((item) => (
                 <li
                   key={item}
-                  className="flex items-center gap-2.5 text-sm font-medium text-ink/70"
+                  className="flex items-start gap-2 text-xs leading-5 font-medium text-ink/65"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-lime">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-lime">
                     <Check className="h-3 w-3" aria-hidden="true" />
                   </span>
                   {item}
                 </li>
               ))}
             </ul>
-          </div>
 
-          <div className="relative">
-            <PixelSwap
-              firstContent={<SecurityPreviewCard variant="verified" />}
-              secondContent={<SecurityPreviewCard variant="blocked" />}
-              pattern="random"
-              pixelSize={54}
-              pixelRadius={0}
-              duration={370}
-              pixelDuration={350}
-              randomness={0.2}
-              bounce={0.3}
-              trigger="hover"
-              aspectRatio="4 / 3"
-              className="border-2 border-ink bg-white shadow-brutal"
-              style={{ borderRadius: 18 }}
-              pixelScale={0.23}
-            />
-          </div>
-        </section>
-
-        <section id="peran" className="scroll-mt-8 pb-16 sm:pb-20">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <Badge variant="lime">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                Empat peran
-              </Badge>
-              <h2 className="mt-4 font-display text-4xl leading-[0.95] tracking-tight text-balance sm:text-5xl">
-                Satu sumber kebenaran, hak akses berbeda.
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-ink/60 sm:text-base">
-                Hak akses ditentukan dari sesi yang terverifikasi dan dicek
-                ulang ke database pada setiap request.
+            <div className="mt-7 flex items-center gap-3 rounded-xl border-2 border-ink bg-ink p-3.5 text-white shadow-brutal">
+              <LockKeyhole className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+              <p className="text-[11px] leading-5 text-white/70">
+                Akses data diverifikasi di server. Mengubah URL tidak membuka
+                data peran lain.
               </p>
             </div>
-            <span className="font-mono text-[11px] text-ink/40">
-              RBAC_MATRIX / 04_ROLES
-            </span>
-          </div>
+          </section>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {roles.map((role) => {
-              const Icon = role.icon;
-
-              return (
-                <Card
-                  key={role.name}
-                  className={cn(
-                    "group relative flex flex-col overflow-hidden p-5 transition-transform duration-150 hover:-translate-y-1 hover:shadow-brutal-lg",
-                    role.accent,
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-white shadow-brutal-sm transition-transform group-hover:-rotate-6">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs font-bold text-ink/35">
-                      {role.number}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 font-display text-2xl leading-none">
-                    {role.name}
-                  </h3>
-                  <p className="mt-2 flex-1 text-xs leading-5 font-medium text-ink/65">
-                    {role.description}
-                  </p>
-
-                  <div className="mt-4 border-t-2 border-ink/15 pt-3">
-                    <Badge variant={role.badge}>{role.access}</Badge>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="pb-16 sm:pb-20">
-          <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
-            <Card className="bg-ink p-6 text-white sm:p-8">
-              <div className="flex items-center gap-2">
-                <LockKeyhole className="h-5 w-5 text-lime" aria-hidden="true" />
-                <p className="font-mono text-[10px] font-bold tracking-[0.22em] text-white/50 uppercase">
-                  Security model
-                </p>
-              </div>
-              <h2 className="mt-4 font-display text-3xl leading-[0.95] sm:text-4xl">
-                URL tidak pernah dipercaya.
-              </h2>
-              <p className="mt-3 max-w-md text-sm leading-6 text-white/60">
-                Parameter seperti <code className="font-mono">studentId</code>{" "}
-                hanya dipakai setelah kepemilikan diverifikasi. Semua kegagalan
-                berakhir pada 403, bukan data kosong yang membocorkan keberadaan
-                record.
-              </p>
-
-              <div className="mt-6 space-y-3">
-                {securityChecks.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <div
-                      key={item.title}
-                      className="flex gap-3 rounded-xl border border-white/15 bg-white/5 p-3.5"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-lime/40 bg-lime/15">
-                        <Icon className="h-4 w-4 text-lime" aria-hidden="true" />
-                      </span>
-                      <div>
-                        <p className="text-xs font-bold">{item.title}</p>
-                        <p className="mt-0.5 text-[11px] leading-5 text-white/55">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-
+          <section
+            id="login"
+            className="order-1 w-full max-w-md scroll-mt-6 justify-self-center lg:order-2 lg:justify-self-end"
+          >
             <Card className="overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b-2 border-ink bg-lime px-5 py-3.5 sm:px-6">
-                <div className="flex items-center gap-2">
-                  <Database className="h-4 w-4" aria-hidden="true" />
-                  <p className="font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
-                    Alur otorisasi
-                  </p>
+              <div className="border-b-2 border-ink bg-brand px-6 py-5 sm:px-7">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] uppercase">
+                    <KeyRound className="h-4 w-4" aria-hidden="true" />
+                    Autentikasi
+                  </span>
+                  <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-mono text-[10px] font-bold">
+                    RBAC / 04
+                  </span>
                 </div>
-                <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-mono text-[10px] font-bold">
-                  server-only
-                </span>
+                <h2 className="mt-2 font-display text-3xl leading-none">
+                  Selamat datang.
+                </h2>
+                <p className="mt-2 text-sm font-medium text-ink/70">
+                  Masuk dengan akun yang diberikan Admin.
+                </p>
               </div>
 
-              <div className="p-5 sm:p-6">
-                <ol className="space-y-3">
-                  {[
-                    ["01", "Sesi diverifikasi", "JWT HS256 dari cookie HttpOnly"],
-                    ["02", "Role dicek ulang", "Role database harus sama dengan klaim"],
-                    ["03", "Kepemilikan dicari", "Parent.userId → ParentStudent"],
-                    ["04", "Data dikirim", "Hanya jika tautan ditemukan"],
-                  ].map(([number, title, description]) => (
-                    <li
-                      key={number}
-                      className="flex items-start gap-3 rounded-xl border-2 border-ink bg-cream p-3.5 shadow-brutal-sm"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-white font-mono text-[10px] font-bold">
-                        {number}
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold">{title}</p>
-                        <p className="mt-0.5 font-mono text-[11px] text-ink/55">
-                          {description}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+              <div className="p-6 sm:p-7">
+                <LoginForm />
 
-                <div className="mt-5 rounded-xl border-2 border-dashed border-ink/25 bg-white p-4">
-                  <p className="font-mono text-[11px] leading-6 text-ink/60">
-                    <span className="text-ink/35">{"// bukan begini"}</span>
-                    <br />
-                    <span className="text-red-600 line-through">
-                      getStudent(req.query.studentId)
-                    </span>
-                    <br />
-                    <span className="text-ink/35">{"// tetapi begini"}</span>
-                    <br />
-                    <span className="font-bold">
-                      getStudent(session.userId, studentId)
-                    </span>
-                  </p>
-                </div>
+                <p className="mt-5 border-t-2 border-dashed border-ink/20 pt-4 text-center text-[11px] leading-5 text-ink/50">
+                  Tidak ada pendaftaran publik. Hubungi Admin untuk pembuatan
+                  akun dan penautan orang tua.
+                </p>
+
+                {showDemoAccounts ? (
+                  <details className="group mt-4 rounded-xl border-2 border-ink bg-cream p-3.5 shadow-brutal-sm">
+                    <summary className="cursor-pointer list-none text-[11px] font-bold tracking-wider uppercase">
+                      Akun demo lokal
+                      <span className="float-right text-ink/50 group-open:hidden">
+                        +
+                      </span>
+                      <span className="float-right hidden text-ink/50 group-open:inline">
+                        −
+                      </span>
+                    </summary>
+                    <ul className="mt-3 space-y-2">
+                      {demoAccounts.map((account) => (
+                        <li
+                          key={account.email}
+                          className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]"
+                        >
+                          <span className="font-bold">{account.role}</span>
+                          <span className="font-mono text-ink/60">
+                            {account.email}
+                          </span>
+                          <code className="rounded border border-ink/20 bg-white px-1.5 py-0.5 font-mono text-[10px]">
+                            {account.password}
+                          </code>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
               </div>
             </Card>
-          </div>
-        </section>
+          </section>
+        </main>
 
-        <section className="pb-16 sm:pb-20">
-          <div className="relative overflow-hidden rounded-3xl border-2 border-ink bg-brand p-6 shadow-brutal-lg sm:p-10">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full border-2 border-ink bg-lime"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-12 left-1/3 h-28 w-28 rotate-12 border-2 border-ink bg-white"
-            />
-
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <p className="font-mono text-[10px] font-bold tracking-[0.22em] uppercase">
-                  Siap digunakan
-                </p>
-                <h2 className="mt-2 font-display text-4xl leading-[0.95] tracking-tight text-balance sm:text-5xl">
-                  Masuk sesuai peran Anda.
-                </h2>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-ink/70">
-                  Akun dibuat dan ditautkan oleh Admin. Tidak ada pendaftaran
-                  publik, tidak ada self-linking.
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/login"
-                  className={buttonStyles({ variant: "dark", size: "lg" })}
-                >
-                  Buka halaman login
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="relative border-t-2 border-ink bg-white">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <div className="flex items-center gap-3">
-            <Logo />
-            <span className="hidden h-5 w-px bg-ink/20 sm:block" />
-            <p className="hidden text-xs text-ink/50 sm:block">
-              RBAC · Anti-IDOR · Read-only untuk Orang Tua
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-ink/45">
-            <span>Next.js 16</span>
-            <span>Prisma</span>
-            <span>PostgreSQL / Supabase</span>
-          </div>
-        </div>
-      </footer>
+        <footer className="flex flex-col items-center justify-between gap-1 border-t-2 border-ink/15 pt-4 text-[11px] text-ink/40 sm:flex-row">
+          <p>SIAKAD · RBAC · Anti-IDOR</p>
+          <p className="font-mono">Next.js · Prisma · PostgreSQL</p>
+        </footer>
+      </div>
     </div>
   );
 }

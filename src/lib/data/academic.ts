@@ -14,13 +14,18 @@ type GradeQueryRow = {
   id: string;
   studentId: string;
   lecturerId: string;
+  classId: string | null;
+  courseId: string | null;
   mataKuliah: string;
+  sks: number;
   nilaiAngka: number;
   nilaiHuruf: string;
   semester: number;
   updatedAt: Date;
   student: { nim: string; nama: string };
   lecturer: { nama: string };
+  classSection: { nama: string } | null;
+  course: { kode: string } | null;
 };
 
 function mapGrade(row: GradeQueryRow): GradeRow {
@@ -30,7 +35,12 @@ function mapGrade(row: GradeQueryRow): GradeRow {
     studentNim: row.student.nim,
     studentNama: row.student.nama,
     lecturerId: row.lecturerId,
+    classId: row.classId,
+    courseId: row.courseId,
+    className: row.classSection?.nama ?? null,
+    courseKode: row.course?.kode ?? null,
     mataKuliah: row.mataKuliah,
+    sks: row.sks,
     nilaiAngka: row.nilaiAngka,
     nilaiHuruf: row.nilaiHuruf,
     semester: row.semester,
@@ -43,13 +53,18 @@ const gradeSelect = {
   id: true,
   studentId: true,
   lecturerId: true,
+  classId: true,
+  courseId: true,
   mataKuliah: true,
+  sks: true,
   nilaiAngka: true,
   nilaiHuruf: true,
   semester: true,
   updatedAt: true,
   student: { select: { nim: true, nama: true } },
   lecturer: { select: { nama: true } },
+  classSection: { select: { nama: true } },
+  course: { select: { kode: true } },
 } as const;
 
 const behaviorSelect = {
@@ -174,9 +189,18 @@ export async function getStudentPickerOptions(): Promise<StudentOption[]> {
   });
 }
 
-export async function getStudentsForDosen(): Promise<DosenStudentRow[]> {
+export async function getStudentsForDosen(
+  lecturerId?: string,
+): Promise<DosenStudentRow[]> {
   const [students, gradeStats] = await Promise.all([
     prisma.student.findMany({
+      where: lecturerId
+        ? {
+            enrollments: {
+              some: { classSection: { lecturerId } },
+            },
+          }
+        : undefined,
       orderBy: { nama: "asc" },
       select: {
         id: true,

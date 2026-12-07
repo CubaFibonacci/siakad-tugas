@@ -46,6 +46,19 @@ export function formatScore(value: number | null): string {
   return scoreFormatter.format(value);
 }
 
+const gradePointFormatter = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export function formatGradePoint(value: number | null): string {
+  if (value === null || Number.isNaN(value)) {
+    return "—";
+  }
+
+  return gradePointFormatter.format(value);
+}
+
 const currencyFormatter = new Intl.NumberFormat("id-ID", {
   style: "currency",
   currency: "IDR",

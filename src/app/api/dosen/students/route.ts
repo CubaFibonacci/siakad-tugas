@@ -1,5 +1,5 @@
 import { requireApiRole } from "@/lib/auth/api";
-import { jsonOk } from "@/lib/api/response";
+import { jsonError, jsonOk } from "@/lib/api/response";
 import { getStudentsForDosen } from "@/lib/data/academic";
 
 export async function GET() {
@@ -8,5 +8,9 @@ export async function GET() {
     return auth.response;
   }
 
-  return jsonOk(await getStudentsForDosen());
+  if (!auth.user.lecturerId) {
+    return jsonError("Profil dosen tidak ditemukan.", 403);
+  }
+
+  return jsonOk(await getStudentsForDosen(auth.user.lecturerId));
 }

@@ -6,17 +6,17 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   CalendarDays,
+  CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Clock,
   GraduationCap,
   History,
   LayoutDashboard,
   Link2,
   NotebookPen,
   ShieldCheck,
-  Sparkles,
   UserRound,
-  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -32,52 +32,48 @@ type NavItem = {
   children?: NavItem[];
 };
 
-const ADMIN_USERS_NAV: NavItem[] = [
-  {
-    label: "Kelola Mahasiswa",
-    href: "/dashboard/admin/pengguna/mahasiswa",
-    icon: GraduationCap,
-  },
-  {
-    label: "Kelola Dosen",
-    href: "/dashboard/admin/pengguna/dosen",
-    icon: UserRound,
-  },
-  {
-    label: "Kelola Orang Tua",
-    href: "/dashboard/admin/pengguna/ortu",
-    icon: ShieldCheck,
-  },
-  {
-    label: "Tautan Anak",
-    href: "/dashboard/admin/tautan",
-    icon: Link2,
-  },
-];
-
 const NAV_ITEMS: Record<AppRole, NavItem[]> = {
   ADMIN: [
     { label: "Ringkasan", href: "/dashboard/admin", icon: LayoutDashboard },
     {
-      label: "Pengguna",
-      icon: Users,
-      children: ADMIN_USERS_NAV,
-    },
-    { label: "Keuangan", href: "/dashboard/admin/keuangan", icon: Wallet },
-    {
-      label: "Akademik",
-      href: "/dashboard/admin/akademik",
+      label: "Kelola Mahasiswa",
+      href: "/dashboard/admin/pengguna/mahasiswa",
       icon: GraduationCap,
     },
     {
-      label: "Kalender Akademik",
-      href: "/dashboard/admin/kalender",
-      icon: CalendarDays,
+      label: "Kelola Dosen",
+      href: "/dashboard/admin/pengguna/dosen",
+      icon: UserRound,
+    },
+    {
+      label: "Kelola Orang Tua",
+      href: "/dashboard/admin/pengguna/ortu",
+      icon: ShieldCheck,
+    },
+    {
+      label: "Tautan Anak",
+      href: "/dashboard/admin/tautan",
+      icon: Link2,
+    },
+    {
+      label: "Akademik",
+      href: "/dashboard/admin/akademik",
+      icon: BookOpen,
     },
     {
       label: "Kelola Nilai",
       href: "/dashboard/admin/nilai",
       icon: ClipboardList,
+    },
+    {
+      label: "Kelola Keuangan",
+      href: "/dashboard/admin/keuangan",
+      icon: Wallet,
+    },
+    {
+      label: "Event & Kalender Akademik",
+      href: "/dashboard/admin/kalender",
+      icon: CalendarDays,
     },
     {
       label: "Aktivitas Terbaru",
@@ -86,36 +82,74 @@ const NAV_ITEMS: Record<AppRole, NavItem[]> = {
     },
   ],
   DOSEN: [
-    { label: "Ringkasan", href: "/dashboard/dosen", icon: LayoutDashboard },
-    { label: "Mahasiswa", href: "/dashboard/dosen/mahasiswa", icon: Users },
+    { label: "Beranda", href: "/dashboard/dosen", icon: LayoutDashboard },
+    { label: "Jadwal Mengajar", href: "/dashboard/dosen/jadwal", icon: Clock },
+    { label: "Daftar Kelas", href: "/dashboard/dosen/kelas", icon: BookOpen },
     {
-      label: "Input Nilai",
+      label: "Nilai & Penilaian",
       href: "/dashboard/dosen/nilai",
       icon: ClipboardList,
     },
-    { label: "Perilaku", href: "/dashboard/dosen/perilaku", icon: NotebookPen },
+    { label: "Tugas", href: "/dashboard/dosen/tugas", icon: NotebookPen },
+    {
+      label: "Event & Kalender Akademik",
+      href: "/dashboard/dosen/kalender",
+      icon: CalendarDays,
+    },
   ],
   MAHASISWA: [
     {
-      label: "Ringkasan",
+      label: "Beranda",
       href: "/dashboard/mahasiswa",
       icon: LayoutDashboard,
     },
     {
-      label: "Transkrip",
-      href: "/dashboard/mahasiswa/transkrip",
+      label: "Nilai & IPK",
+      href: "/dashboard/mahasiswa/nilai",
       icon: BookOpen,
     },
     {
-      label: "Perilaku",
-      href: "/dashboard/mahasiswa/perilaku",
-      icon: Sparkles,
+      label: "Absensi",
+      href: "/dashboard/mahasiswa/absensi",
+      icon: CheckCircle2,
+    },
+    {
+      label: "Event & Kalender Akademik",
+      href: "/dashboard/mahasiswa/kalender",
+      icon: CalendarDays,
+    },
+    {
+      label: "Keuangan",
+      href: "/dashboard/mahasiswa/keuangan",
+      icon: Wallet,
+    },
+    {
+      label: "Tugas",
+      href: "/dashboard/mahasiswa/tugas",
+      icon: NotebookPen,
+    },
+    {
+      label: "Jadwal Kuliah",
+      href: "/dashboard/mahasiswa/jadwal",
+      icon: Clock,
     },
   ],
   ORTU: [
-    { label: "Ringkasan", href: "/dashboard/ortu", icon: LayoutDashboard },
-    { label: "Nilai", href: "/dashboard/ortu/nilai", icon: BookOpen },
-    { label: "Perilaku", href: "/dashboard/ortu/perilaku", icon: Sparkles },
+    { label: "Beranda", href: "/dashboard/ortu", icon: LayoutDashboard },
+    { label: "Nilai/Penilaian & IPK", href: "/dashboard/ortu/nilai", icon: BookOpen },
+    {
+      label: "Absensi",
+      href: "/dashboard/ortu/absensi",
+      icon: CheckCircle2,
+    },
+    {
+      label: "Event & Kalender Akademik",
+      href: "/dashboard/ortu/kalender",
+      icon: CalendarDays,
+    },
+    { label: "Keuangan", href: "/dashboard/ortu/keuangan", icon: Wallet },
+    { label: "Tugas", href: "/dashboard/ortu/tugas", icon: NotebookPen },
+    { label: "Jadwal Kuliah", href: "/dashboard/ortu/jadwal", icon: Clock },
   ],
 };
 

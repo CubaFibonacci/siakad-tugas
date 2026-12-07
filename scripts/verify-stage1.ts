@@ -26,6 +26,9 @@ async function main() {
   const links = await prisma.parentStudent.findMany();
   const grades = await prisma.grade.findMany();
   const logs = await prisma.behaviorLog.findMany();
+  const courses = await prisma.course.findMany();
+  const classes = await prisma.classSection.findMany();
+  const assignments = await prisma.assignment.findMany();
 
   check("Jumlah user = 5", users.length === 5, `ditemukan ${users.length}`);
   check("Jumlah mahasiswa = 2", students.length === 2);
@@ -35,8 +38,15 @@ async function main() {
     links.length === 1,
     `ditemukan ${links.length}`,
   );
-  check("Jumlah nilai = 6", grades.length === 6);
+  check("Jumlah nilai = 32", grades.length === 32, `ditemukan ${grades.length}`);
   check("Jumlah catatan perilaku = 6", logs.length === 6);
+  check("Jumlah mata kuliah = 16", courses.length === 16);
+  check("Jumlah kelas = 16", classes.length === 16);
+  check("Jumlah tugas = 16", assignments.length === 16);
+  check(
+    "Kedua mahasiswa berada di Semester 5",
+    students.every((student) => student.semester === 5),
+  );
 
   const roleCounts = users.reduce<Record<string, number>>((acc, user) => {
     acc[user.role] = (acc[user.role] ?? 0) + 1;

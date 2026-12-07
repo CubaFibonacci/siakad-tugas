@@ -52,6 +52,13 @@ enum AcademicEventType {
   EVENT
 }
 
+enum AttendanceStatus {
+  HADIR
+  SAKIT
+  IZIN
+  ALFA
+}
+
 // ─── Akun & Profil ───────────────────────────────────────────────────────────
 
 model User {
@@ -85,6 +92,9 @@ model Student {
   grades       Grade[]
   behaviorLogs BehaviorLog[]
   invoices     FinanceInvoice[]
+  enrollments  Enrollment[]
+  attendances  Attendance[]
+  submissions  Submission[]
 
   @@index([nama])
 }
@@ -115,16 +125,17 @@ model ParentStudent {
 }
 
 model Lecturer {
-  id               String                 @id @default(cuid())
-  userId           String                 @unique
+  id               String                  @id @default(cuid())
+  userId           String                  @unique
   /// Dosen dapat memakai NIDN atau NIDK. Null berarti belum memiliki identitas.
   identifierType   LecturerIdentifierType?
-  identifierNumber String?                @unique
+  identifierNumber String?                 @unique
   nama             String
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  grades       Grade[]
-  behaviorLogs BehaviorLog[]
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grades        Grade[]
+  behaviorLogs  BehaviorLog[]
+  classSections ClassSection[]
 
   @@index([nama])
 }
@@ -186,23 +197,150 @@ model LoginAttempt {
 
 // ─── Data Akademik ───────────────────────────────────────────────────────────
 
+/// Katalog mata kuliah. Satu mata kuliah dapat dibuka pada beberapa kelas.
+/// `semester` di sini adalah semester paket kurikulum (1–5 pada data demo).
+model Course {
+  id        String   @id @default(cuid())
+  kode      String   @unique
+  nama      String
+  sks       Int
+  semester  Int
+  prodi     String
+  createdAt DateTime @default(now())
+
+  classes ClassSection[]
+  grades  Grade[]
+
+  @@index([semester, prodi])
+  @@index([nama])
+}
+
+/// Kelas konkret yang diampu satu dosen untuk satu mata kuliah.
+/// Mahasiswa terhubung melalui Enrollment. Semua akses dosen dibatasi
+/// oleh `lecturerId` pada tabel ini.
+model ClassSection {
+  id         String   @id @default(cuid())
+  courseId   String
+  lecturerId String
+  nama       String
+  ruang      String?
+  createdAt  DateTime @default(now())
+
+  course      Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lecturer    Lecturer        @relation(fields: [lecturerId], references: [id], onDelete: Restrict)
+  enrollments Enrollment[]
+  schedules   ClassSchedule[]
+  attendances Attendance[]
+  assignments Assignment[]
+  grades      Grade[]
+
+  @@unique([courseId, nama])
+  @@index([lecturerId])
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  classId   String
+  studentId String
+  createdAt DateTime @default(now())
+
+  classSection ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+  @@index([studentId])
+}
+
+model ClassSchedule {
+  id        String   @id @default(cuid())
+  classId   String
+  /// 1 = Senin … 7 = Minggu.
+  hari      Int
+  mulai     String
+  selesai   String
+  ruang     String
+  createdAt DateTime @default(now())
+
+  classSection ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([classId, hari, mulai])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  classId   String
+  studentId String
+  tanggal   DateTime
+  status    AttendanceStatus
+  catatan   String?
+  createdAt DateTime         @default(now())
+
+  classSection ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId, tanggal])
+  @@index([studentId, tanggal])
+  @@index([classId, status])
+}
+
+model Assignment {
+  id        String   @id @default(cuid())
+  classId   String
+  judul     String
+  deskripsi String?
+  deadline  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  classSection ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+  submissions  Submission[]
+
+  @@index([classId, deadline])
+  @@index([deadline])
+}
+
+model Submission {
+  id           String    @id @default(cuid())
+  assignmentId String
+  studentId    String
+  submittedAt  DateTime?
+  nilai        Int?
+  catatan      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, submittedAt])
+}
+
 model Grade {
   id         String   @id @default(cuid())
   studentId  String
   lecturerId String
+  /// Relasi opsional untuk kompatibilitas nilai lama yang belum memiliki kelas.
+  classId    String?
+  courseId   String?
   mataKuliah String
+  sks        Int      @default(3)
   nilaiAngka Int
   nilaiHuruf String
   semester   Int
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  lecturer Lecturer @relation(fields: [lecturerId], references: [id], onDelete: Restrict)
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lecturer     Lecturer      @relation(fields: [lecturerId], references: [id], onDelete: Restrict)
+  classSection ClassSection? @relation(fields: [classId], references: [id], onDelete: SetNull)
+  course       Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   // Satu mahasiswa hanya boleh punya satu nilai per mata kuliah per semester.
   @@unique([studentId, mataKuliah, semester])
   @@index([lecturerId])
+  @@index([classId])
+  @@index([courseId])
 }
 
 model BehaviorLog {

@@ -17,6 +17,7 @@ import {
   AUDIT_ACTIONS,
   auditActionLabel,
 } from "@/lib/audit/actions";
+import { calculateGradeMetrics } from "@/lib/academic";
 import { prisma } from "@/lib/prisma";
 
 const MUTATION_ACTIONS = AUDIT_ACTIONS.filter(
@@ -240,8 +241,10 @@ export async function getAcademicEvents(): Promise<AcademicEventRow[]> {
   }));
 }
 
-export async function getAdminAcademicOverview(): Promise<AdminStudentRow[]> {
-  const [students, gradeStats] = await Promise.all([
+export async function getAdminAcademicOverview(
+  semester?: number,
+): Promise<AdminStudentRow[]> {
+  const [students, grades] = await Promise.all([
     prisma.student.findMany({
       orderBy: { nama: "asc" },
       select: {
@@ -259,25 +262,41 @@ export async function getAdminAcademicOverview(): Promise<AdminStudentRow[]> {
         },
       },
     }),
-    prisma.grade.groupBy({
-      by: ["studentId"],
-      _count: { _all: true },
-      _avg: { nilaiAngka: true },
+    prisma.grade.findMany({
+      select: {
+        studentId: true,
+        nilaiAngka: true,
+        nilaiHuruf: true,
+        sks: true,
+        semester: true,
+      },
     }),
   ]);
 
-  const statsByStudent = new Map(
-    gradeStats.map((stat) => [
-      stat.studentId,
-      {
-        gradeCount: stat._count._all,
-        averageScore: stat._avg.nilaiAngka,
-      },
-    ]),
-  );
+  const activeSemester =
+    semester ??
+    Math.max(1, ...students.map((student) => student.semester));
+
+  const gradesByStudent = new Map<
+    string,
+    Array<{
+      nilaiAngka: number;
+      nilaiHuruf: string;
+      sks: number;
+      semester: number;
+    }>
+  >();
+
+  for (const grade of grades) {
+    const bucket = gradesByStudent.get(grade.studentId) ?? [];
+    bucket.push(grade);
+    gradesByStudent.set(grade.studentId, bucket);
+  }
 
   return students.map((student) => {
-    const stat = statsByStudent.get(student.id);
+    const studentGrades = gradesByStudent.get(student.id) ?? [];
+    const metrics = calculateGradeMetrics(studentGrades, activeSemester);
+
     return {
       id: student.id,
       nim: student.nim,
@@ -285,12 +304,35 @@ export async function getAdminAcademicOverview(): Promise<AdminStudentRow[]> {
       nama: student.nama,
       prodi: student.prodi,
       semester: student.semester,
-      gradeCount: stat?.gradeCount ?? 0,
+      gradeCount: studentGrades.length,
       behaviorCount: student._count.behaviorLogs,
-      averageScore: stat?.averageScore ?? null,
+      averageScore: metrics.averageScore,
+      ipk: metrics.ipk,
+      ips: metrics.ips,
+      totalSks: metrics.totalSks,
+      semesterSks: metrics.semesterSks,
       parents: student.parents.map((link) => link.parent),
     };
   });
+}
+
+export function resolveAdminSemester(
+  students: AdminStudentRow[],
+  requested?: number,
+): number {
+  if (requested) {
+    return requested;
+  }
+
+  return Math.max(1, ...students.map((student) => student.semester));
+}
+
+export async function getAdminActiveSemester(): Promise<number> {
+  const result = await prisma.student.aggregate({
+    _max: { semester: true },
+  });
+
+  return Math.max(1, result._max.semester ?? 1);
 }
 
 function summarizeMetadata(value: unknown): string | null {

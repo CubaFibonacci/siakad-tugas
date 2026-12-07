@@ -14,6 +14,7 @@ import {
   type ChildSummary,
 } from "@/components/dashboard/children-switcher";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ImportantNotifications } from "@/components/ortu/important-notifications";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
+import { getImportantNotifications } from "@/lib/data/learning";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -78,6 +80,11 @@ export default async function OrangTuaDashboardPage() {
   const children: ChildSummary[] = parent.children.map(
     (link) => link.student,
   );
+  const notifications = children[0]
+    ? await getImportantNotifications(children[0].id, {
+        childId: children[0].id,
+      })
+    : [];
 
   return (
     <div className="space-y-7">
@@ -111,6 +118,13 @@ export default async function OrangTuaDashboardPage() {
           </Badge>
         </div>
       </Card>
+
+      {children.length > 0 ? (
+        <ImportantNotifications
+          notifications={notifications}
+          childName={children[0].nama}
+        />
+      ) : null}
 
       {children.length === 0 ? (
         <Card>

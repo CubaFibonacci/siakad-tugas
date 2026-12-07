@@ -50,13 +50,19 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
 
-  const student = await prisma.student.findUnique({
-    where: { id: data.studentId },
-    select: { id: true },
+  const enrollment = await prisma.enrollment.findFirst({
+    where: {
+      studentId: data.studentId,
+      classSection: { lecturerId: auth.user.lecturerId },
+    },
+    select: { student: { select: { id: true } } },
   });
 
-  if (!student) {
-    return jsonError("Mahasiswa tidak ditemukan.", 404);
+  if (!enrollment) {
+    return jsonError(
+      "Anda hanya dapat mencatat perilaku mahasiswa pada kelas yang Anda ampu.",
+      403,
+    );
   }
 
   const log = await prisma.behaviorLog.create({

@@ -1,5 +1,6 @@
 import {
   AcademicEventType,
+  AttendanceStatus,
   BehaviorCategory,
   InvoiceStatus,
   LecturerIdentifierType,
@@ -65,6 +66,270 @@ function toGradeLetter(score: number): string {
   return "E";
 }
 
+/**
+ * Paket kurikulum demo Semester 1–5.
+ * Setiap baris menghasilkan satu Course + satu ClassSection + jadwal,
+ * pendaftaran mahasiswa, absensi, tugas, dan nilai.
+ */
+const courseCatalog = [
+  // Semester 1
+  {
+    kode: "TIF101",
+    nama: "Pemrograman Dasar",
+    sks: 3,
+    semester: 1,
+    kelas: "TI-1A",
+    hari: 1,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Lab Komputer 1",
+    nilai1: 88,
+    nilai2: 78,
+    tugas: "Latihan Algoritma Dasar",
+    tugasOffset: -250,
+  },
+  {
+    kode: "TIF102",
+    nama: "Matematika Diskrit",
+    sks: 3,
+    semester: 1,
+    kelas: "TI-1A",
+    hari: 3,
+    mulai: "10:40",
+    selesai: "13:10",
+    ruang: "Ruang 2.01",
+    nilai1: 84,
+    nilai2: 75,
+    tugas: "Studi Kasus Relasi & Fungsi",
+    tugasOffset: -240,
+  },
+  {
+    kode: "TIF103",
+    nama: "Pengantar Teknologi Informasi",
+    sks: 2,
+    semester: 1,
+    kelas: "TI-1A",
+    hari: 4,
+    mulai: "13:20",
+    selesai: "15:00",
+    ruang: "Ruang 1.04",
+    nilai1: 80,
+    nilai2: 72,
+    tugas: "Ringkasan Perkembangan TI",
+    tugasOffset: -230,
+  },
+  // Semester 2
+  {
+    kode: "TIF201",
+    nama: "Algoritma dan Struktur Data",
+    sks: 3,
+    semester: 2,
+    kelas: "TI-2A",
+    hari: 2,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Lab Komputer 2",
+    nilai1: 86,
+    nilai2: 80,
+    tugas: "Implementasi Linked List",
+    tugasOffset: -190,
+  },
+  {
+    kode: "TIF202",
+    nama: "Basis Data I",
+    sks: 3,
+    semester: 2,
+    kelas: "TI-2A",
+    hari: 3,
+    mulai: "13:20",
+    selesai: "15:50",
+    ruang: "Lab Basis Data",
+    nilai1: 82,
+    nilai2: 76,
+    tugas: "Perancangan ERD Perpustakaan",
+    tugasOffset: -180,
+  },
+  {
+    kode: "TIF203",
+    nama: "Pemrograman Web I",
+    sks: 3,
+    semester: 2,
+    kelas: "TI-2A",
+    hari: 5,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Lab Komputer 1",
+    nilai1: 90,
+    nilai2: 78,
+    tugas: "Website Profil Sederhana",
+    tugasOffset: -170,
+  },
+  // Semester 3
+  {
+    kode: "TIF301",
+    nama: "Pemrograman Web",
+    sks: 3,
+    semester: 3,
+    kelas: "TI-3A",
+    hari: 1,
+    mulai: "13:20",
+    selesai: "15:50",
+    ruang: "Lab Komputer 1",
+    nilai1: 90,
+    nilai2: 78,
+    tugas: "Aplikasi CRUD Sederhana",
+    tugasOffset: -110,
+  },
+  {
+    kode: "TIF302",
+    nama: "Basis Data",
+    sks: 3,
+    semester: 3,
+    kelas: "TI-3A",
+    hari: 2,
+    mulai: "10:40",
+    selesai: "13:10",
+    ruang: "Lab Basis Data",
+    nilai1: 86,
+    nilai2: 74,
+    tugas: "Optimasi Query Akademik",
+    tugasOffset: -100,
+  },
+  {
+    kode: "TIF303",
+    nama: "Jaringan Komputer",
+    sks: 3,
+    semester: 3,
+    kelas: "TI-3A",
+    hari: 4,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Lab Jaringan",
+    nilai1: 80,
+    nilai2: 82,
+    tugas: "Konfigurasi VLAN",
+    tugasOffset: -90,
+  },
+  {
+    kode: "TIF304",
+    nama: "Sistem Operasi",
+    sks: 2,
+    semester: 3,
+    kelas: "TI-3A",
+    hari: 5,
+    mulai: "10:40",
+    selesai: "12:20",
+    ruang: "Ruang 3.02",
+    nilai1: 78,
+    nilai2: 70,
+    tugas: "Analisis Penjadwalan CPU",
+    tugasOffset: -80,
+  },
+  // Semester 4
+  {
+    kode: "TIF401",
+    nama: "Rekayasa Perangkat Lunak",
+    sks: 3,
+    semester: 4,
+    kelas: "TI-4A",
+    hari: 1,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Ruang 4.01",
+    nilai1: 88,
+    nilai2: 76,
+    tugas: "Dokumen Kebutuhan Sistem",
+    tugasOffset: -55,
+  },
+  {
+    kode: "TIF402",
+    nama: "Keamanan Informasi",
+    sks: 3,
+    semester: 4,
+    kelas: "TI-4A",
+    hari: 3,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Lab Keamanan",
+    nilai1: 84,
+    nilai2: 72,
+    tugas: "Analisis Risiko Keamanan",
+    tugasOffset: -45,
+  },
+  {
+    kode: "TIF403",
+    nama: "Analitik Data",
+    sks: 3,
+    semester: 4,
+    kelas: "TI-4A",
+    hari: 4,
+    mulai: "13:20",
+    selesai: "15:50",
+    ruang: "Lab Data",
+    nilai1: 82,
+    nilai2: 70,
+    tugas: "Visualisasi Data Akademik",
+    tugasOffset: -35,
+  },
+  // Semester 5 (semester aktif)
+  {
+    kode: "TIF501",
+    nama: "Proyek Akhir / Capstone",
+    sks: 4,
+    semester: 5,
+    kelas: "TI-5A",
+    hari: 2,
+    mulai: "08:00",
+    selesai: "11:30",
+    ruang: "Ruang Project",
+    nilai1: 90,
+    nilai2: 80,
+    tugas: "Proposal Proyek Akhir",
+    tugasOffset: 2,
+    belumDikumpulkan: true,
+  },
+  {
+    kode: "TIF502",
+    nama: "Pemrograman Mobile",
+    sks: 3,
+    semester: 5,
+    kelas: "TI-5A",
+    hari: 3,
+    mulai: "13:20",
+    selesai: "15:50",
+    ruang: "Lab Mobile",
+    nilai1: 86,
+    nilai2: 76,
+    tugas: "Prototype Aplikasi Mobile",
+    tugasOffset: 4,
+    belumDikumpulkan: true,
+  },
+  {
+    kode: "TIF503",
+    nama: "Cloud Computing",
+    sks: 3,
+    semester: 5,
+    kelas: "TI-5A",
+    hari: 5,
+    mulai: "08:00",
+    selesai: "10:30",
+    ruang: "Lab Cloud",
+    nilai1: 88,
+    nilai2: 74,
+    tugas: "Deploy Aplikasi ke Cloud",
+    tugasOffset: 6,
+    belumDikumpulkan: true,
+  },
+] as const;
+
+function daysFromNow(days: number): Date {
+  const date = new Date();
+  date.setHours(10, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+
 async function upsertUser(
   email: string,
   passwordHash: string,
@@ -83,21 +348,32 @@ async function upsertGrade(
   mataKuliah: string,
   nilaiAngka: number,
   semester: number,
+  optional: {
+    classId?: string;
+    courseId?: string;
+    sks?: number;
+  } = {},
 ) {
   const nilaiHuruf = toGradeLetter(nilaiAngka);
+  const data = {
+    lecturerId,
+    mataKuliah,
+    nilaiAngka,
+    nilaiHuruf,
+    semester,
+    classId: optional.classId ?? null,
+    courseId: optional.courseId ?? null,
+    sks: optional.sks ?? 3,
+  };
 
   return prisma.grade.upsert({
     where: {
       studentId_mataKuliah_semester: { studentId, mataKuliah, semester },
     },
-    update: { lecturerId, nilaiAngka, nilaiHuruf },
+    update: data,
     create: {
       studentId,
-      lecturerId,
-      mataKuliah,
-      nilaiAngka,
-      nilaiHuruf,
-      semester,
+      ...data,
     },
   });
 }
@@ -192,7 +468,7 @@ async function main() {
       nik: "3201012501050001",
       nama: "Andi Pratama",
       prodi: "Teknik Informatika",
-      semester: 3,
+      semester: 5,
     },
     create: {
       userId: mhs1User.id,
@@ -200,7 +476,7 @@ async function main() {
       nik: "3201012501050001",
       nama: "Andi Pratama",
       prodi: "Teknik Informatika",
-      semester: 3,
+      semester: 5,
     },
   });
 
@@ -211,7 +487,7 @@ async function main() {
       nik: "3201014805060002",
       nama: "Siti Nurhaliza",
       prodi: "Sistem Informasi",
-      semester: 3,
+      semester: 5,
     },
     create: {
       userId: mhs2User.id,
@@ -219,7 +495,7 @@ async function main() {
       nik: "3201014805060002",
       nama: "Siti Nurhaliza",
       prodi: "Sistem Informasi",
-      semester: 3,
+      semester: 5,
     },
   });
 
@@ -257,21 +533,214 @@ async function main() {
     create: { parentId: parent.id, studentId: student1.id },
   });
 
-  // ── Nilai ───────────────────────────────────────────────────────────────
-  await Promise.all([
-    upsertGrade(student1.id, lecturer.id, "Pemrograman Web", 90, 3),
-    upsertGrade(student1.id, lecturer.id, "Basis Data", 86, 3),
-    upsertGrade(
-      student1.id,
-      lecturer.id,
-      "Algoritma dan Struktur Data",
-      80,
-      2,
-    ),
-    upsertGrade(student2.id, lecturer.id, "Pemrograman Web", 78, 3),
-    upsertGrade(student2.id, lecturer.id, "Basis Data", 74, 3),
-    upsertGrade(student2.id, lecturer.id, "Jaringan Komputer", 82, 3),
-  ]);
+  // ── Akademik lengkap Semester 1–5 ──────────────────────────────────────
+  // Setiap mata kuliah memiliki kelas, jadwal, mahasiswa terdaftar,
+  // absensi, tugas, dan nilai. Data inilah yang dipakai seluruh dashboard.
+  for (const item of courseCatalog) {
+    const course = await prisma.course.upsert({
+      where: { kode: item.kode },
+      update: {
+        nama: item.nama,
+        sks: item.sks,
+        semester: item.semester,
+        prodi: "Teknik Informatika",
+      },
+      create: {
+        id: `seed-course-${item.kode.toLowerCase()}`,
+        kode: item.kode,
+        nama: item.nama,
+        sks: item.sks,
+        semester: item.semester,
+        prodi: "Teknik Informatika",
+      },
+    });
+
+    const classSection = await prisma.classSection.upsert({
+      where: {
+        courseId_nama: { courseId: course.id, nama: item.kelas },
+      },
+      update: {
+        lecturerId: lecturer.id,
+        ruang: item.ruang,
+      },
+      create: {
+        id: `seed-class-${item.kode.toLowerCase()}`,
+        courseId: course.id,
+        lecturerId: lecturer.id,
+        nama: item.kelas,
+        ruang: item.ruang,
+      },
+    });
+
+    await Promise.all(
+      [student1, student2].map((student) =>
+        prisma.enrollment.upsert({
+          where: {
+            classId_studentId: {
+              classId: classSection.id,
+              studentId: student.id,
+            },
+          },
+          update: {},
+          create: { classId: classSection.id, studentId: student.id },
+        }),
+      ),
+    );
+
+    await prisma.classSchedule.upsert({
+      where: { id: `seed-schedule-${item.kode.toLowerCase()}` },
+      update: {
+        classId: classSection.id,
+        hari: item.hari,
+        mulai: item.mulai,
+        selesai: item.selesai,
+        ruang: item.ruang,
+      },
+      create: {
+        id: `seed-schedule-${item.kode.toLowerCase()}`,
+        classId: classSection.id,
+        hari: item.hari,
+        mulai: item.mulai,
+        selesai: item.selesai,
+        ruang: item.ruang,
+      },
+    });
+
+    await Promise.all([
+      upsertGrade(student1.id, lecturer.id, item.nama, item.nilai1, item.semester, {
+        classId: classSection.id,
+        courseId: course.id,
+        sks: item.sks,
+      }),
+      upsertGrade(student2.id, lecturer.id, item.nama, item.nilai2, item.semester, {
+        classId: classSection.id,
+        courseId: course.id,
+        sks: item.sks,
+      }),
+    ]);
+
+    const attendanceDates = [-28, -21, -14].map(daysFromNow);
+    const attendancePlans = [
+      {
+        studentId: student1.id,
+        statuses: [
+          AttendanceStatus.HADIR,
+          AttendanceStatus.HADIR,
+          item.kode === "TIF503"
+            ? AttendanceStatus.ALFA
+            : AttendanceStatus.HADIR,
+        ],
+        catatan:
+          item.kode === "TIF503"
+            ? [
+                undefined,
+                undefined,
+                "Tidak hadir tanpa keterangan pada pertemuan cloud.",
+              ]
+            : [undefined, undefined, undefined],
+      },
+      {
+        studentId: student2.id,
+        statuses: [
+          AttendanceStatus.HADIR,
+          item.kode === "TIF303"
+            ? AttendanceStatus.ALFA
+            : AttendanceStatus.HADIR,
+          AttendanceStatus.SAKIT,
+        ],
+        catatan: [undefined, undefined, undefined],
+      },
+    ] as const;
+
+    for (const plan of attendancePlans) {
+      for (const [session, tanggal] of attendanceDates.entries()) {
+        await prisma.attendance.upsert({
+          where: {
+            classId_studentId_tanggal: {
+              classId: classSection.id,
+              studentId: plan.studentId,
+              tanggal,
+            },
+          },
+          update: {
+            status: plan.statuses[session],
+            catatan: plan.catatan[session],
+          },
+          create: {
+            classId: classSection.id,
+            studentId: plan.studentId,
+            tanggal,
+            status: plan.statuses[session],
+            catatan: plan.catatan[session],
+          },
+        });
+      }
+    }
+
+    const deadline = daysFromNow(item.tugasOffset);
+    const assignment = await prisma.assignment.upsert({
+      where: { id: `seed-assignment-${item.kode.toLowerCase()}` },
+      update: {
+        classId: classSection.id,
+        judul: item.tugas,
+        deskripsi: `Tugas ${item.nama} untuk kelas ${item.kelas}.`,
+        deadline,
+      },
+      create: {
+        id: `seed-assignment-${item.kode.toLowerCase()}`,
+        classId: classSection.id,
+        judul: item.tugas,
+        deskripsi: `Tugas ${item.nama} untuk kelas ${item.kelas}.`,
+        deadline,
+      },
+    });
+
+    const belumDikumpulkan = "belumDikumpulkan" in item;
+    const submittedAt = new Date(deadline.getTime() - 24 * 60 * 60 * 1000);
+
+    await Promise.all([
+      prisma.submission.upsert({
+        where: {
+          assignmentId_studentId: {
+            assignmentId: assignment.id,
+            studentId: student1.id,
+          },
+        },
+        update: {
+          submittedAt: belumDikumpulkan ? null : submittedAt,
+          nilai: belumDikumpulkan ? null : item.nilai1,
+          catatan: belumDikumpulkan ? "Belum dikumpulkan." : "Tepat waktu.",
+        },
+        create: {
+          assignmentId: assignment.id,
+          studentId: student1.id,
+          submittedAt: belumDikumpulkan ? null : submittedAt,
+          nilai: belumDikumpulkan ? null : item.nilai1,
+          catatan: belumDikumpulkan ? "Belum dikumpulkan." : "Tepat waktu.",
+        },
+      }),
+      prisma.submission.upsert({
+        where: {
+          assignmentId_studentId: {
+            assignmentId: assignment.id,
+            studentId: student2.id,
+          },
+        },
+        update: {
+          submittedAt,
+          nilai: item.nilai2,
+          catatan: "Tepat waktu.",
+        },
+        create: {
+          assignmentId: assignment.id,
+          studentId: student2.id,
+          submittedAt,
+          nilai: item.nilai2,
+          catatan: "Tepat waktu.",
+        },
+      }),
+    ]);
+  }
 
   // ── Catatan perilaku ────────────────────────────────────────────────────
   await Promise.all([
@@ -396,6 +865,51 @@ async function main() {
     },
   });
 
+  // Tagihan berjalan untuk memicu banner peringatan Orang Tua.
+  await prisma.financeInvoice.upsert({
+    where: { id: "seed-invoice-003" },
+    update: {
+      studentId: student1.id,
+      jenis: "UKT",
+      periode: "Ganjil 2026/2027 — termin 2",
+      jumlah: 4500000,
+      jatuhTempo: daysFromNow(9),
+      status: InvoiceStatus.PARTIAL,
+      jumlahDibayar: 1500000,
+      catatan: "Sudah dibayar sebagian, sisa menunggu pelunasan.",
+    },
+    create: {
+      id: "seed-invoice-003",
+      studentId: student1.id,
+      jenis: "UKT",
+      periode: "Ganjil 2026/2027 — termin 2",
+      jumlah: 4500000,
+      jatuhTempo: daysFromNow(9),
+      status: InvoiceStatus.PARTIAL,
+      jumlahDibayar: 1500000,
+      catatan: "Sudah dibayar sebagian, sisa menunggu pelunasan.",
+    },
+  });
+
+  await prisma.financePayment.upsert({
+    where: { id: "seed-payment-003" },
+    update: {
+      invoiceId: "seed-invoice-003",
+      jumlah: 1500000,
+      metode: PaymentMethod.TRANSFER,
+      referensi: "TRX-2026-0003",
+      tanggalBayar: daysFromNow(-2),
+    },
+    create: {
+      id: "seed-payment-003",
+      invoiceId: "seed-invoice-003",
+      jumlah: 1500000,
+      metode: PaymentMethod.TRANSFER,
+      referensi: "TRX-2026-0003",
+      tanggalBayar: daysFromNow(-2),
+    },
+  });
+
   // ── Kalender akademik demo ──────────────────────────────────────────────
   const academicEvents = [
     {
@@ -446,20 +960,33 @@ async function main() {
     ),
   );
 
-  const [userCount, studentCount, parentCount, linkCount, gradeCount, logCount] =
-    await Promise.all([
-      prisma.user.count(),
-      prisma.student.count(),
-      prisma.parent.count(),
-      prisma.parentStudent.count(),
-      prisma.grade.count(),
-      prisma.behaviorLog.count(),
-    ]);
+  const [
+    userCount,
+    studentCount,
+    parentCount,
+    linkCount,
+    gradeCount,
+    logCount,
+    courseCount,
+    classCount,
+    assignmentCount,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.student.count(),
+    prisma.parent.count(),
+    prisma.parentStudent.count(),
+    prisma.grade.count(),
+    prisma.behaviorLog.count(),
+    prisma.course.count(),
+    prisma.classSection.count(),
+    prisma.assignment.count(),
+  ]);
 
   console.log("\n✅ Seed selesai.\n");
   console.log(
     `Ringkasan: ${userCount} user, ${studentCount} mahasiswa, ${parentCount} orang tua, ` +
-      `${linkCount} tautan anak, ${gradeCount} nilai, ${logCount} catatan perilaku.`,
+      `${linkCount} tautan anak, ${gradeCount} nilai, ${logCount} catatan perilaku, ` +
+      `${courseCount} mata kuliah, ${classCount} kelas, ${assignmentCount} tugas.`,
   );
 
   console.table([

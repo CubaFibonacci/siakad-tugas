@@ -33,28 +33,40 @@ import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Table, TableEmpty, Td, Th } from "@/components/ui/table";
 import { apiFetch } from "@/lib/client/api";
-import type { GradeRow, StudentOption } from "@/lib/dto";
+import type {
+  GradeRow,
+  LecturerClassOption,
+  StudentOption,
+} from "@/lib/dto";
 import { formatDateTime, formatScore } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type GradeFormState = {
+  classId: string;
   studentId: string;
   mataKuliah: string;
   nilaiAngka: string;
   semester: string;
 };
 
-function emptyForm(students: StudentOption[]): GradeFormState {
+function emptyForm(
+  students: StudentOption[],
+  classes: LecturerClassOption[],
+): GradeFormState {
+  const firstClass = classes[0] ?? null;
+
   return {
-    studentId: students[0]?.id ?? "",
-    mataKuliah: "",
+    classId: firstClass?.id ?? "",
+    studentId: firstClass?.students[0]?.id ?? students[0]?.id ?? "",
+    mataKuliah: firstClass?.courseNama ?? "",
     nilaiAngka: "",
-    semester: "1",
+    semester: String(firstClass?.semester ?? 1),
   };
 }
 
 function formFromGrade(grade: GradeRow): GradeFormState {
   return {
+    classId: grade.classId ?? "",
     studentId: grade.studentId,
     mataKuliah: grade.mataKuliah,
     nilaiAngka: String(grade.nilaiAngka),
@@ -72,6 +84,7 @@ function letterVariant(letter: string): "lime" | "purple" | "white" | "danger" {
 const DosenGradeForm = memo(function DosenGradeForm({
   editing,
   students,
+  classes,
   editTrigger,
   onCancelEdit,
   onSaved,
@@ -79,17 +92,33 @@ const DosenGradeForm = memo(function DosenGradeForm({
 }: {
   editing: GradeRow | null;
   students: StudentOption[];
+  classes: LecturerClassOption[];
   editTrigger: number;
   onCancelEdit: () => void;
   onSaved: (message: string) => void;
   onError: (message: string | null) => void;
 }) {
   const [form, setForm] = useState<GradeFormState>(() =>
-    editing ? formFromGrade(editing) : emptyForm(students),
+    editing
+      ? formFromGrade(editing)
+      : emptyForm(students, classes),
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const formCardRef = useRef<HTMLDivElement>(null);
   const firstEditableInputRef = useRef<HTMLInputElement>(null);
+
+  const selectedClass = useMemo(
+    () => classes.find((item) => item.id === form.classId) ?? null,
+    [classes, form.classId],
+  );
+  const availableStudents: StudentOption[] = useMemo(
+    () =>
+      selectedClass && !editing
+        ? selectedClass.students
+        : students,
+    [editing, selectedClass, students],
+  );
+  const classMode = classes.length > 0;
 
   useEffect(() => {
     if (!editing || editTrigger === 0) {
@@ -150,6 +179,20 @@ const DosenGradeForm = memo(function DosenGradeForm({
       return;
     }
 
+    if (!editing && classMode && !form.classId) {
+      onError("Pilih kelas terlebih dahulu.");
+      return;
+    }
+
+    const gradePayload = classMode && !editing
+      ? {
+          classId: form.classId,
+          mataKuliah: selectedClass?.courseNama ?? form.mataKuliah,
+          nilaiAngka: Number(form.nilaiAngka),
+          semester: selectedClass?.semester ?? Number(form.semester),
+        }
+      : payload;
+
     setIsSubmitting(true);
 
     const result = await apiFetch<{ id: string }>(
@@ -157,7 +200,9 @@ const DosenGradeForm = memo(function DosenGradeForm({
       {
         method: editing ? "PATCH" : "POST",
         body: JSON.stringify(
-          editing ? payload : { ...payload, studentId: form.studentId },
+          editing
+            ? payload
+            : { ...gradePayload, studentId: form.studentId },
         ),
       },
     );
@@ -170,7 +215,7 @@ const DosenGradeForm = memo(function DosenGradeForm({
     }
 
     if (!editing) {
-      setForm(emptyForm(students));
+      setForm(emptyForm(students, classes));
     }
     onSaved(editing ? "Nilai diperbarui." : "Nilai baru disimpan.");
   }
@@ -215,6 +260,36 @@ const DosenGradeForm = memo(function DosenGradeForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {classMode && !editing ? (
+            <div>
+              <Label htmlFor="grade-class">Kelas</Label>
+              <Select
+                id="grade-class"
+                value={form.classId}
+                onChange={(event) => {
+                  const nextClass = classes.find(
+                    (item) => item.id === event.target.value,
+                  );
+                  setForm((current) => ({
+                    ...current,
+                    classId: event.target.value,
+                    studentId: nextClass?.students[0]?.id ?? "",
+                    mataKuliah: nextClass?.courseNama ?? "",
+                    semester: String(nextClass?.semester ?? current.semester),
+                  }));
+                }}
+                required
+              >
+                <option value="">Pilih kelas</option>
+                {classes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.courseNama} — {item.nama} (Smt {item.semester})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ) : null}
+
           <div>
             <Label htmlFor="grade-student">Mahasiswa</Label>
             <Select
@@ -225,7 +300,7 @@ const DosenGradeForm = memo(function DosenGradeForm({
               required
             >
               <option value="">Pilih mahasiswa</option>
-              {students.map((student) => (
+              {availableStudents.map((student) => (
                 <option key={student.id} value={student.id}>
                   {student.nama} — {student.nim}
                 </option>
@@ -238,9 +313,14 @@ const DosenGradeForm = memo(function DosenGradeForm({
             <Input
               ref={firstEditableInputRef}
               id="grade-course"
-              value={form.mataKuliah}
+              value={
+                classMode && !editing
+                  ? (selectedClass?.courseNama ?? "")
+                  : form.mataKuliah
+              }
               onChange={(event) => update("mataKuliah", event.target.value)}
               placeholder="Contoh: Basis Data"
+              readOnly={classMode && !editing}
               required
             />
           </div>
@@ -267,8 +347,13 @@ const DosenGradeForm = memo(function DosenGradeForm({
                 type="number"
                 min={1}
                 max={14}
-                value={form.semester}
+                value={
+                  classMode && !editing
+                    ? String(selectedClass?.semester ?? form.semester)
+                    : form.semester
+                }
                 onChange={(event) => update("semester", event.target.value)}
+                readOnly={classMode && !editing}
                 required
               />
             </div>
@@ -458,9 +543,11 @@ const DosenGradeList = memo(function DosenGradeList({
 export function DosenGradeManager({
   grades,
   students,
+  classes = [],
 }: {
   grades: GradeRow[];
   students: StudentOption[];
+  classes?: LecturerClassOption[];
 }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -543,6 +630,7 @@ export function DosenGradeManager({
           key={editing ? `edit-${editing.id}-${editTrigger}` : `create-${formKeyNonce}`}
           editing={editing}
           students={students}
+          classes={classes}
           editTrigger={editTrigger}
           onCancelEdit={cancelEdit}
           onSaved={handleSaved}

@@ -22,3 +22,81 @@ export function averageScore(scores: number[]): number | null {
 
   return scores.reduce((total, score) => total + score, 0) / scores.length;
 }
+
+/** Bobot nilai huruf untuk perhitungan IPS/IPK (skala 4). */
+export const GRADE_POINTS: Record<string, number> = {
+  A: 4,
+  "A-": 3.7,
+  "B+": 3.3,
+  B: 3,
+  "B-": 2.7,
+  "C+": 2.3,
+  C: 2,
+  "C-": 1.7,
+  D: 1,
+  E: 0,
+};
+
+export function gradePointForLetter(letter: string): number {
+  return GRADE_POINTS[letter.trim().toUpperCase()] ?? 0;
+}
+
+export function gradePointForScore(score: number): number {
+  return gradePointForLetter(toGradeLetter(score));
+}
+
+export type GradeMetricInput = {
+  nilaiAngka: number;
+  nilaiHuruf: string;
+  sks?: number | null;
+  semester: number;
+};
+
+export type GradeMetricResult = {
+  ips: number | null;
+  ipk: number | null;
+  semesterSks: number;
+  totalSks: number;
+  courseCount: number;
+  averageScore: number | null;
+};
+
+export function calculateGradeMetrics(
+  grades: GradeMetricInput[],
+  semester: number,
+): GradeMetricResult {
+  const semesterGrades = grades.filter(
+    (grade) => grade.semester === semester,
+  );
+
+  function weighted(groups: GradeMetricInput[]) {
+    let sks = 0;
+    let points = 0;
+
+    for (const grade of groups) {
+      const weight = grade.sks ?? 3;
+      sks += weight;
+      points += gradePointForLetter(grade.nilaiHuruf) * weight;
+    }
+
+    return {
+      sks,
+      score: sks > 0 ? points / sks : null,
+    };
+  }
+
+  const semesterMetric = weighted(semesterGrades);
+  const cumulativeMetric = weighted(grades);
+
+  return {
+    ips: semesterMetric.score,
+    ipk: cumulativeMetric.score,
+    semesterSks: semesterMetric.sks,
+    totalSks: cumulativeMetric.sks,
+    courseCount: semesterGrades.length,
+    averageScore: averageScore(
+      semesterGrades.map((grade) => grade.nilaiAngka),
+    ),
+  };
+}
+

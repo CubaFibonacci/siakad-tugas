@@ -52,13 +52,76 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
 
-  const student = await prisma.student.findUnique({
-    where: { id: data.studentId },
-    select: { id: true },
-  });
+  let academic: {
+    classId: string | null;
+    courseId: string | null;
+    mataKuliah: string;
+    semester: number;
+    sks: number;
+  };
 
-  if (!student) {
-    return jsonError("Mahasiswa tidak ditemukan.", 404);
+  if (data.classId) {
+    // ANTI-IDOR: kelas harus benar-benar diampu dosen dari sesi, dan
+    // mahasiswa harus terdaftar pada kelas tersebut.
+    const classSection = await prisma.classSection.findFirst({
+      where: { id: data.classId, lecturerId: auth.user.lecturerId },
+      select: {
+        id: true,
+        courseId: true,
+        course: { select: { nama: true, semester: true, sks: true } },
+        enrollments: {
+          where: { studentId: data.studentId },
+          select: { id: true },
+        },
+      },
+    });
+
+    if (!classSection) {
+      return jsonError(
+        "Kelas tidak ditemukan atau bukan kelas yang Anda ampu.",
+        404,
+      );
+    }
+
+    if (classSection.enrollments.length === 0) {
+      return jsonError(
+        "Mahasiswa tidak terdaftar pada kelas yang dipilih.",
+        400,
+      );
+    }
+
+    academic = {
+      classId: classSection.id,
+      courseId: classSection.courseId,
+      mataKuliah: classSection.course.nama,
+      semester: classSection.course.semester,
+      sks: classSection.course.sks,
+    };
+  } else {
+    // Jalur kompatibilitas endpoint lama: tetap wajib memiliki kelas
+    // yang diampu, tetapi nama mata kuliah dikirim eksplisit.
+    const enrollment = await prisma.enrollment.findFirst({
+      where: {
+        studentId: data.studentId,
+        classSection: { lecturerId: auth.user.lecturerId },
+      },
+      select: { id: true },
+    });
+
+    if (!enrollment) {
+      return jsonError(
+        "Anda tidak mengampu mahasiswa ini pada kelas mana pun.",
+        403,
+      );
+    }
+
+    academic = {
+      classId: null,
+      courseId: null,
+      mataKuliah: data.mataKuliah,
+      semester: data.semester,
+      sks: 3,
+    };
   }
 
   try {
@@ -66,15 +129,21 @@ export async function POST(request: Request) {
       data: {
         studentId: data.studentId,
         lecturerId: auth.user.lecturerId,
-        mataKuliah: data.mataKuliah,
+        classId: academic.classId,
+        courseId: academic.courseId,
+        mataKuliah: academic.mataKuliah,
+        sks: academic.sks,
         nilaiAngka: data.nilaiAngka,
         nilaiHuruf: toGradeLetter(data.nilaiAngka),
-        semester: data.semester,
+        semester: academic.semester,
       },
       select: {
         id: true,
         studentId: true,
+        classId: true,
+        courseId: true,
         mataKuliah: true,
+        sks: true,
         nilaiAngka: true,
         nilaiHuruf: true,
         semester: true,

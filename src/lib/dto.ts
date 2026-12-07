@@ -80,7 +80,12 @@ export type GradeRow = {
   studentNim: string;
   studentNama: string;
   lecturerId: string;
+  classId: string | null;
+  courseId: string | null;
+  className: string | null;
+  courseKode: string | null;
   mataKuliah: string;
+  sks: number;
   nilaiAngka: number;
   nilaiHuruf: string;
   semester: number;
@@ -118,6 +123,10 @@ export type AdminStudentRow = StudentOption & {
   gradeCount: number;
   behaviorCount: number;
   averageScore: number | null;
+  ipk: number | null;
+  ips: number | null;
+  totalSks: number;
+  semesterSks: number;
   parents: {
     id: string;
     nama: string;
@@ -183,4 +192,145 @@ export type AcademicEventRow = {
   lokasi: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type AttendanceStatusValue = "HADIR" | "SAKIT" | "IZIN" | "ALFA";
+
+export type AcademicMetrics = {
+  semester: number;
+  ips: number | null;
+  ipk: number | null;
+  semesterSks: number;
+  totalSks: number;
+  courseCount: number;
+  averageScore: number | null;
+};
+
+export type ClassScheduleRow = {
+  id: string;
+  classId: string;
+  className: string;
+  courseId: string;
+  courseKode: string;
+  courseNama: string;
+  sks: number;
+  semester: number;
+  prodi: string;
+  hari: number;
+  mulai: string;
+  selesai: string;
+  ruang: string;
+  lecturerNama: string;
+};
+
+export type ClassStudentRow = {
+  studentId: string;
+  nim: string;
+  nama: string;
+  prodi: string;
+  semester: number;
+  attendance: {
+    hadir: number;
+    sakit: number;
+    izin: number;
+    alfa: number;
+    total: number;
+  };
+  grade: {
+    id: string;
+    nilaiAngka: number;
+    nilaiHuruf: string;
+    sks: number;
+  } | null;
+  progressPercent: number;
+};
+
+export type ClassRow = {
+  id: string;
+  nama: string;
+  courseId: string;
+  courseKode: string;
+  courseNama: string;
+  sks: number;
+  semester: number;
+  prodi: string;
+  ruang: string | null;
+  lecturerId: string;
+  lecturerNama: string;
+  studentCount: number;
+  scheduleCount: number;
+  assignmentCount: number;
+  nextSchedule: ClassScheduleRow | null;
+};
+
+export type AssignmentRow = {
+  id: string;
+  classId: string;
+  className: string;
+  courseKode: string;
+  courseNama: string;
+  semester: number;
+  judul: string;
+  deskripsi: string | null;
+  deadline: string;
+  isLate: boolean;
+  createdAt: string;
+  submittedCount: number;
+  totalStudents: number;
+  submission: {
+    submittedAt: string | null;
+    nilai: number | null;
+    catatan: string | null;
+  } | null;
+};
+
+export type LecturerClassOption = ClassRow & {
+  students: Array<{
+    id: string;
+    nim: string;
+    nama: string;
+    prodi: string;
+    semester: number;
+  }>;
+};
+
+export type ClassDetail = {
+  classRow: ClassRow;
+  students: ClassStudentRow[];
+  schedules: ClassScheduleRow[];
+  assignments: AssignmentRow[];
+};
+
+export type StudentAttendanceRow = {
+  id: string;
+  classId: string;
+  className: string;
+  courseKode: string;
+  courseNama: string;
+  semester: number;
+  tanggal: string;
+  status: AttendanceStatusValue;
+  catatan: string | null;
+  lecturerNama: string;
+};
+
+export type StudentPaymentRow = {
+  id: string;
+  jumlah: number;
+  metode: PaymentMethodValue;
+  referensi: string | null;
+  tanggalBayar: string;
+};
+
+export type StudentInvoiceRow = FinanceInvoiceRow & {
+  payments: StudentPaymentRow[];
+};
+
+export type ImportantNotification = {
+  id: string;
+  tone: "danger" | "warning" | "info";
+  title: string;
+  description: string;
+  href: string;
+  meta: string | null;
 };

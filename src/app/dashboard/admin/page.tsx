@@ -45,21 +45,21 @@ const securityChecks = [
 
 const nextSteps = [
   {
-    title: "Kelola pengguna",
+    title: "Kelola mahasiswa",
     description:
       "Tambah, ubah role, nonaktifkan, atau hapus akun dengan proteksi admin terakhir.",
     icon: Users,
-    href: "/dashboard/admin/pengguna",
+    href: "/dashboard/admin/pengguna/mahasiswa",
   },
   {
-    title: "Keuangan",
+    title: "Kelola keuangan",
     description:
       "Catat tagihan UKT/praktikum dan pembayaran cicilan per mahasiswa.",
     icon: Wallet,
     href: "/dashboard/admin/keuangan",
   },
   {
-    title: "Kalender akademik",
+    title: "Event & kalender akademik",
     description:
       "Atur masa KRS, UTS/UAS, libur, dan event kampus dalam satu kalender.",
     icon: CalendarDays,

@@ -30,13 +30,20 @@ const semesterSchema = z
   .min(1, "Semester minimal 1.")
   .max(14, "Semester maksimal 14.");
 
+const classIdSchema = z.string().trim().min(1).max(64);
+
 /**
  * `lecturerId`, `nilaiHuruf`, dan `id` TIDAK boleh dikirim client.
  * Schema strict akan menolak properti tambahan.
+ *
+ * `classId` opsional dipertahankan untuk kompatibilitas endpoint lama.
+ * Jika dikirim, server memverifikasi bahwa kelas diampu dosen pemanggil
+ * dan mahasiswa benar-benar terdaftar pada kelas tersebut.
  */
 export const createGradeSchema = z
   .object({
     studentId: studentIdSchema,
+    classId: classIdSchema.optional(),
     mataKuliah: mataKuliahSchema,
     nilaiAngka: nilaiAngkaSchema,
     semester: semesterSchema,
@@ -61,6 +68,7 @@ export const createAdminGradeSchema = z
   .object({
     studentId: studentIdSchema,
     lecturerId: lecturerIdSchema,
+    classId: classIdSchema.optional(),
     mataKuliah: mataKuliahSchema,
     nilaiAngka: nilaiAngkaSchema,
     semester: semesterSchema,
@@ -120,3 +128,23 @@ export const updateBehaviorSchema = z
   .refine((value) => Object.keys(value).length > 0, {
     message: "Tidak ada perubahan yang dikirim.",
   });
+
+const judulTugasSchema = z
+  .string()
+  .trim()
+  .min(3, "Judul tugas minimal 3 karakter.")
+  .max(160, "Judul tugas terlalu panjang.");
+
+const deskripsiTugasSchema = z
+  .string()
+  .trim()
+  .max(1000, "Deskripsi tugas maksimal 1000 karakter.");
+
+export const createAssignmentSchema = z
+  .object({
+    classId: classIdSchema,
+    judul: judulTugasSchema,
+    deskripsi: deskripsiTugasSchema.optional(),
+    deadline: tanggalSchema,
+  })
+  .strict();
