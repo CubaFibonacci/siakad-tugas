@@ -200,8 +200,6 @@ export async function getStudentOptionsForLecturer(
     return enrolledStudents;
   }
 
-  // Data lama: kelas/enrollment belum tersedia. Tetap batasi pilihan ke
-  // mahasiswa yang memiliki riwayat nilai atau catatan dengan dosen ini.
   return prisma.student.findMany({
     where: {
       OR: [

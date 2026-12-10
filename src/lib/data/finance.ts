@@ -6,7 +6,7 @@ import { SCHOLARSHIP_WAIVER_NOTE } from "@/lib/finance";
 
 type TransactionClient = Prisma.TransactionClient;
 
-function withWaiverNote(note: string | null): string {
+export function withWaiverNote(note: string | null): string {
   if (note?.includes(SCHOLARSHIP_WAIVER_NOTE)) {
     return note;
   }
@@ -14,13 +14,6 @@ function withWaiverNote(note: string | null): string {
   return [note, SCHOLARSHIP_WAIVER_NOTE].filter(Boolean).join("\n");
 }
 
-/**
- * Melunasi seluruh tagihan mahasiswa penerima beasiswa.
- *
- * Total tagihan tetap disimpan sebagai riwayat, tetapi sisa tagihan dibuat nol
- * dengan menandai jumlah dibayar sama dengan jumlah tagihan dan status PAID.
- * Catatan waiver ditambahkan agar Admin/Mahasiswa tahu alasan pelunasan.
- */
 export async function settleScholarshipInvoices(
   tx: TransactionClient,
   studentId: string,

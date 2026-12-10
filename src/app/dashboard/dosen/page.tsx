@@ -73,18 +73,7 @@ const shortcuts = [
 export default async function DosenDashboardPage() {
   const user = await requireRole("DOSEN");
 
-  const lecturer = await prisma.lecturer.findUnique({
-    where: { userId: user.id },
-    select: {
-      id: true,
-      identifierType: true,
-      identifierNumber: true,
-      nama: true,
-      _count: { select: { grades: true, behaviorLogs: true } },
-    },
-  });
-
-  if (!lecturer) {
+  if (!user.lecturerId || !user.lecturer) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -100,11 +89,27 @@ export default async function DosenDashboardPage() {
     );
   }
 
-  const [classes, assignments, students] = await Promise.all([
-    getClassesForLecturer(lecturer.id),
-    getAssignmentsForLecturer(lecturer.id),
-    getStudentsForDosen(lecturer.id),
+  const lecturerId = user.lecturerId;
+  const lecturerName = user.lecturer.nama;
+
+  const [lecturer, classes, assignments, students] = await Promise.all([
+    prisma.lecturer.findUnique({
+      where: { id: lecturerId },
+      select: {
+        identifierType: true,
+        identifierNumber: true,
+        _count: { select: { grades: true, behaviorLogs: true } },
+      },
+    }),
+    getClassesForLecturer(lecturerId),
+    getAssignmentsForLecturer(lecturerId),
+    getStudentsForDosen(lecturerId),
   ]);
+
+  const identifierType = lecturer?.identifierType ?? "NIDN/NIDK";
+  const identifierNumber = lecturer?.identifierNumber ?? "Belum diisi";
+  const gradeCount = lecturer?._count.grades ?? 0;
+  const behaviorCount = lecturer?._count.behaviorLogs ?? 0;
 
   const pendingAssignments = assignments.filter(
     (assignment) => assignment.submittedCount < assignment.totalStudents,
@@ -114,7 +119,7 @@ export default async function DosenDashboardPage() {
     <div className="space-y-7">
       <PageHeader
         eyebrow="Dosen workspace"
-        title={`Halo, ${lecturer.nama}.`}
+        title={`Halo, ${lecturerName}.`}
         description="Kelola kelas, nilai, tugas, dan catatan perilaku. Setiap aksi tercatat atas nama Anda dan dibatasi oleh kepemilikan kelas."
         action={<Badge variant="lime">Dosen</Badge>}
       />
@@ -146,10 +151,10 @@ export default async function DosenDashboardPage() {
         />
         <StatCard
           label="Nilai diinput"
-          value={lecturer._count.grades}
+          value={gradeCount}
           icon={ClipboardList}
           accent="white"
-          hint={`${lecturer._count.behaviorLogs} catatan perilaku`}
+          hint={`${behaviorCount} catatan perilaku`}
         />
       </section>
 
@@ -167,14 +172,14 @@ export default async function DosenDashboardPage() {
                 <dt className="text-xs font-bold tracking-wide text-ink/45 uppercase">
                   Nama
                 </dt>
-                <dd className="text-right text-sm font-bold">{lecturer.nama}</dd>
+                <dd className="text-right text-sm font-bold">{lecturerName}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-ink/15 pb-3">
                 <dt className="text-xs font-bold tracking-wide text-ink/45 uppercase">
-                  {lecturer.identifierType ?? "NIDN/NIDK"}
+                  {identifierType}
                 </dt>
                 <dd className="font-mono text-sm">
-                  {lecturer.identifierNumber ?? "Belum diisi"}
+                  {identifierNumber}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-ink/15 pb-3">

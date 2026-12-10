@@ -17,7 +17,6 @@ import { averageScore } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/session";
 import { getGradesForStudent } from "@/lib/data/academic";
 import { formatScore } from "@/lib/format";
-import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
   title: "Transkrip Nilai",
@@ -28,18 +27,7 @@ export const instant = false;
 export default async function MahasiswaTranscriptPage() {
   const user = await requireRole("MAHASISWA");
 
-  const student = await prisma.student.findUnique({
-    where: { userId: user.id },
-    select: {
-      id: true,
-      nim: true,
-      nama: true,
-      prodi: true,
-      semester: true,
-    },
-  });
-
-  if (!student) {
+  if (!user.student) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -54,6 +42,7 @@ export default async function MahasiswaTranscriptPage() {
     );
   }
 
+  const student = user.student;
   const grades = await getGradesForStudent(student.id);
   const average = averageScore(grades.map((grade) => grade.nilaiAngka));
   const semesterCount = new Set(grades.map((grade) => grade.semester)).size;

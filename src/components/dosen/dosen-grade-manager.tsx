@@ -114,9 +114,6 @@ const DosenGradeForm = memo(function DosenGradeForm({
       return students;
     }
 
-    // Prioritas: mahasiswa pada kelas terpilih. Bila kelas belum memiliki
-    // enrollment (data lama), tampilkan seluruh mahasiswa yang terkait dengan
-    // dosen agar dropdown tidak kosong.
     return classStudents.length > 0 ? classStudents : students;
   }, [classStudents, editing, students]);
   const classMode = classes.length > 0;

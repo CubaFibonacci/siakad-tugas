@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getBehaviorForLecturer } from "@/lib/data/academic";
+import { revalidateDosenData, revalidateMahasiswaData, revalidateOrtuData } from "@/lib/revalidate";
 import { createBehaviorSchema } from "@/lib/validation/academic";
 
 export async function GET() {
@@ -59,9 +60,6 @@ export async function POST(request: Request) {
   });
 
   if (!enrollment) {
-    // Data lama bisa belum memiliki kelas/enrollment. Bila dosen belum punya
-    // kelas sama sekali, izinkan mahasiswa yang sudah punya riwayat nilai atau
-    // catatan dengan dosen ini. Mahasiswa dosen lain tetap ditolak.
     const classCount = await prisma.classSection.count({
       where: { lecturerId: auth.user.lecturerId },
     });
@@ -120,6 +118,10 @@ export async function POST(request: Request) {
     },
     request,
   });
+
+  revalidateDosenData();
+  revalidateMahasiswaData();
+  revalidateOrtuData();
 
   return jsonOk(
     {

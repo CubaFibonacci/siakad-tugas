@@ -7,6 +7,7 @@ import {
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { updateAcademicEventSchema } from "@/lib/validation/events";
 
 export async function PATCH(
@@ -78,6 +79,8 @@ export async function PATCH(
     request,
   });
 
+  revalidateDashboardData();
+
   return jsonOk({ id });
 }
 
@@ -115,6 +118,8 @@ export async function DELETE(
     metadata: { judul: target.judul, tipe: target.tipe },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({ id, deleted: true });
 }

@@ -26,6 +26,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { ParentLinkData } from "@/lib/dto";
 import { apiFetch } from "@/lib/client/api";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
   const router = useRouter();
@@ -341,7 +342,7 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
                       <div>
                         <p className="text-sm font-bold">{parent.nama}</p>
                         <p className="font-mono text-[11px] text-ink/50">
-                          {parent.email} · {parent.noHp}
+                          {parent.email} · {formatPhoneDisplay(parent.noHp)}
                         </p>
                       </div>
                     </div>

@@ -112,25 +112,38 @@ export async function POST(request: Request) {
       | null = null;
 
     if (usingPhone && normalizedPhone) {
-      const candidates = await prisma.parent.findMany({
-        where: { user: { isActive: true } },
-        select: { userId: true, noHp: true },
+      user = await prisma.user.findUnique({
+        where: { phone: normalizedPhone },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          passwordHash: true,
+          isActive: true,
+        },
       });
-      const match = candidates.find(
-        (candidate) => normalizePhone(candidate.noHp) === normalizedPhone,
-      );
 
-      if (match) {
-        user = await prisma.user.findUnique({
-          where: { id: match.userId },
-          select: {
-            id: true,
-            email: true,
-            role: true,
-            passwordHash: true,
-            isActive: true,
-          },
+      if (!user) {
+        const legacyParents = await prisma.parent.findMany({
+          where: { user: { isActive: true, phone: null } },
+          select: { userId: true, noHp: true },
         });
+        const match = legacyParents.find(
+          (candidate) => normalizePhone(candidate.noHp) === normalizedPhone,
+        );
+
+        if (match) {
+          user = await prisma.user.findUnique({
+            where: { id: match.userId },
+            select: {
+              id: true,
+              email: true,
+              role: true,
+              passwordHash: true,
+              isActive: true,
+            },
+          });
+        }
       }
     } else if (email) {
       user = await prisma.user.findUnique({

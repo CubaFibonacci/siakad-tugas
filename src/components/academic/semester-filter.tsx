@@ -12,14 +12,16 @@ export function SemesterFilter({
   semesters,
   activeSemester,
   extraQuery = {},
+  allowAll = false,
   id = "semester-filter",
   label = "Filter semester",
 }: {
   basePath: string;
-  semester: number;
+  semester: number | "all";
   semesters: number[];
   activeSemester?: number;
   extraQuery?: Record<string, string | undefined>;
+  allowAll?: boolean;
   id?: string;
   label?: string;
 }) {
@@ -49,6 +51,7 @@ export function SemesterFilter({
         value={String(semester)}
         onChange={(event) => handleChange(event.target.value)}
       >
+        {allowAll ? <option value="all">Semua semester</option> : null}
         {semesters.map((option) => (
           <option key={option} value={option}>
             Semester {option}

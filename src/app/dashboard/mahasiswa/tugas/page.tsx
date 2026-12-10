@@ -27,8 +27,18 @@ export default async function MahasiswaAssignmentsPage({
     return <StudentProfileMissing eyebrow="Mahasiswa · Tugas" />;
   }
 
+  const params = await searchParams;
+  const rawSemester = Array.isArray(params.semester)
+    ? params.semester[0]
+    : params.semester;
+  const showAllSemesters = !rawSemester || rawSemester === "all";
+
   const { student, semester, semesters } = context;
-  const assignments = await getAssignmentsForStudent(student.id, semester);
+  const assignments = await getAssignmentsForStudent(
+    student.id,
+    showAllSemesters ? undefined : semester,
+  );
+  const submissionSemester = showAllSemesters ? "all" : semester;
   const submitted = assignments.filter(
     (assignment) => assignment.submission?.submittedAt,
   ).length;
@@ -41,7 +51,7 @@ export default async function MahasiswaAssignmentsPage({
       <PageHeader
         eyebrow="Mahasiswa · Tugas"
         title="Tugas kuliah Anda."
-        description="Daftar tugas pada semester yang dipilih beserta status pengumpulan dan nilai."
+        description="Seluruh tugas dari kelas yang Anda ikuti, lengkap dengan status pengumpulan, deadline, dan nilai."
         action={
           <Badge variant={late > 0 ? "danger" : "lime"}>
             <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -52,9 +62,10 @@ export default async function MahasiswaAssignmentsPage({
 
       <SemesterFilter
         basePath="/dashboard/mahasiswa/tugas"
-        semester={semester}
+        semester={submissionSemester}
         semesters={semesters}
         activeSemester={student.semester}
+        allowAll
         label="Semester tugas"
       />
 
@@ -63,11 +74,13 @@ export default async function MahasiswaAssignmentsPage({
         className="grid gap-4 sm:grid-cols-3"
       >
         <StatCard
-          label="Tugas semester ini"
+          label={showAllSemesters ? "Tugas semua semester" : "Tugas semester ini"}
           value={assignments.length}
           icon={NotebookPen}
           accent="purple"
-          hint={`Semester ${semester}`}
+          hint={
+            showAllSemesters ? "Semua kelas yang diikuti" : `Semester ${semester}`
+          }
         />
         <StatCard
           label="Sudah dikumpulkan"
@@ -85,7 +98,7 @@ export default async function MahasiswaAssignmentsPage({
         />
       </section>
 
-      <TaskList assignments={assignments} />
+      <TaskList assignments={assignments} canSubmit />
     </div>
   );
 }

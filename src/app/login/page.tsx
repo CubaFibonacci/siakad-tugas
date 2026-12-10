@@ -21,9 +21,17 @@ export const metadata: Metadata = {
 
 const demoAccounts = [
   { role: "Admin", email: "admin@siakad.test" },
-  { role: "Dosen", email: "dosen@siakad.test" },
-  { role: "Mahasiswa #1", email: "mahasiswa1@siakad.test" },
-  { role: "Mahasiswa #2", email: "mahasiswa2@siakad.test" },
+  { role: "Dosen", email: "dosen@siakad.test", phone: "081200000101" },
+  {
+    role: "Mahasiswa #1",
+    email: "mahasiswa1@siakad.test",
+    phone: "081200000102",
+  },
+  {
+    role: "Mahasiswa #2",
+    email: "mahasiswa2@siakad.test",
+    phone: "081200000103",
+  },
   {
     role: "Orang Tua",
     email: "ortu@siakad.test",

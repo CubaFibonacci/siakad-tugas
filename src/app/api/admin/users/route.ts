@@ -14,6 +14,7 @@ import {
   validationError,
 } from "@/lib/api/request";
 import { getAdminUsers } from "@/lib/data/admin";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import {
   createUserSchema,
   userQuerySchema,
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
 
     const haystack = [
       user.email,
+      user.phone,
       user.student?.nama,
       user.student?.nim,
       user.student?.nik,
@@ -97,6 +99,20 @@ export async function POST(request: Request) {
   const data = parsed.data;
   const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
 
+  const requestedPhone: string | null =
+    data.role === "ADMIN"
+      ? null
+      : data.role === "ORTU"
+        ? (data.phone ?? data.noHp ?? null)
+        : (data.phone ?? null);
+
+  if (data.role === "ORTU" && !requestedPhone) {
+    return jsonError(
+      "Nomor HP orang tua wajib diisi agar dapat dipakai untuk login.",
+      400,
+    );
+  }
+
   if (data.role === "MAHASISWA" && data.parentIds && data.parentIds.length > 0) {
     const found = await prisma.parent.count({
       where: { id: { in: data.parentIds } },
@@ -120,6 +136,7 @@ export async function POST(request: Request) {
       const created = await tx.user.create({
         data: {
           email: data.email,
+          phone: requestedPhone,
           passwordHash,
           role: data.role,
           isActive: true,
@@ -173,7 +190,7 @@ export async function POST(request: Request) {
             data: {
               userId: created.id,
               nama: data.nama,
-              noHp: data.noHp,
+              noHp: requestedPhone ?? "",
             },
             select: { id: true },
           });
@@ -204,6 +221,8 @@ export async function POST(request: Request) {
       metadata: { role: user.role, email: user.email },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk(
       {

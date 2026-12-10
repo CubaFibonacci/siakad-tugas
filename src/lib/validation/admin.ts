@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { normalizePhone } from "@/lib/phone";
+import { MAX_SEMESTER, MIN_SEMESTER } from "@/lib/semester";
+
 const roleSchema = z.enum(["ADMIN", "DOSEN", "MAHASISWA", "ORTU"], {
   message: "Role tidak valid.",
 });
@@ -65,13 +68,19 @@ const prodiSchema = z
 const semesterSchema = z
   .number()
   .int("Semester harus bilangan bulat.")
-  .min(1, "Semester minimal 1.")
-  .max(14, "Semester maksimal 14.");
+  .min(MIN_SEMESTER, `Semester minimal ${MIN_SEMESTER}.`)
+  .max(MAX_SEMESTER, `Semester maksimal ${MAX_SEMESTER}.`);
 
-const noHpSchema = z
+const phoneSchema = z
   .string()
   .trim()
-  .regex(/^[0-9+\-\s]{8,20}$/, "Nomor HP tidak valid.");
+  .refine((value) => normalizePhone(value) !== null, {
+    message:
+      "Nomor HP tidak valid. Contoh: 0812-3456-7890 atau 6281234567890.",
+  })
+  .transform((value) => normalizePhone(value) ?? value);
+
+const noHpSchema = phoneSchema;
 
 const baseCreate = z.object({
   email: emailSchema,
@@ -85,6 +94,7 @@ export const createUserSchema = z.discriminatedUnion("role", [
     .extend({
       role: z.literal("DOSEN"),
       nama: nameSchema,
+      phone: phoneSchema.optional(),
       identifierType: identifierTypeSchema.optional(),
       identifierNumber: identifierNumberSchema.optional(),
       nidn: nidnSchema.optional(),
@@ -97,6 +107,7 @@ export const createUserSchema = z.discriminatedUnion("role", [
       nim: nimSchema,
       nik: nikSchema,
       nama: nameSchema,
+      phone: phoneSchema.optional(),
       prodi: prodiSchema,
       semester: semesterSchema,
       fundingType: fundingTypeSchema.optional(),
@@ -107,7 +118,8 @@ export const createUserSchema = z.discriminatedUnion("role", [
     .extend({
       role: z.literal("ORTU"),
       nama: nameSchema,
-      noHp: noHpSchema,
+      phone: phoneSchema.optional(),
+      noHp: noHpSchema.optional(),
       studentIds: relationIdsSchema.optional(),
     })
     .strict(),
@@ -130,6 +142,7 @@ export const updateUserSchema = z
     nik: nikSchema.optional(),
     prodi: prodiSchema.optional(),
     semester: semesterSchema.optional(),
+    phone: phoneSchema.optional(),
     noHp: noHpSchema.optional(),
     parentIds: relationIdsSchema.optional(),
     studentIds: relationIdsSchema.optional(),

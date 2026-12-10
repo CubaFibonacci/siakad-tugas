@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { findClassScheduleConflict } from "@/lib/data/catalog";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { updateClassSchema } from "@/lib/validation/catalog";
 
 export async function PATCH(
@@ -141,8 +142,6 @@ export async function PATCH(
         await tx.enrollment.deleteMany({ where: { classId: id } });
       }
 
-      // Nilai yang sudah melekat pada kelas ikut berpindah ke dosen pengampu
-      // baru agar langsung muncul pada menu Input Nilai dosen tersebut.
       await tx.grade.updateMany({
         where: { classId: id },
         data: { lecturerId: data.lecturerId },
@@ -167,6 +166,8 @@ export async function PATCH(
       },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({ id });
   } catch (error) {
@@ -239,6 +240,8 @@ export async function DELETE(
     },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({
     id,

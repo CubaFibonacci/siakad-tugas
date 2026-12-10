@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 
 import { recordAuditEvent } from "@/lib/audit/log";
 import { requireApiRole } from "@/lib/auth/api";
+import { settleScholarshipInvoices } from "@/lib/data/finance";
 import { prisma } from "@/lib/prisma";
 import {
   prismaErrorCode,
@@ -15,6 +16,7 @@ import {
 import { jsonError, jsonOk } from "@/lib/api/response";
 import type { AppRole } from "@/lib/auth/roles";
 import { ROLE_LABELS } from "@/lib/auth/roles";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { updateUserSchema } from "@/lib/validation/admin";
 
 const BCRYPT_ROUNDS = 12;
@@ -29,6 +31,7 @@ const PROFILE_FIELDS = [
   "prodi",
   "semester",
   "fundingType",
+  "phone",
   "noHp",
 ] as const;
 
@@ -36,9 +39,23 @@ type ProfileField = (typeof PROFILE_FIELDS)[number];
 
 const ROLE_PROFILE_FIELDS: Record<AppRole, readonly ProfileField[]> = {
   ADMIN: [],
-  DOSEN: ["nama", "identifierType", "identifierNumber", "employmentStatus"],
-  MAHASISWA: ["nama", "nim", "nik", "prodi", "semester", "fundingType"],
-  ORTU: ["nama", "noHp"],
+  DOSEN: [
+    "nama",
+    "phone",
+    "identifierType",
+    "identifierNumber",
+    "employmentStatus",
+  ],
+  MAHASISWA: [
+    "nama",
+    "nim",
+    "nik",
+    "prodi",
+    "semester",
+    "fundingType",
+    "phone",
+  ],
+  ORTU: ["nama", "phone", "noHp"],
 };
 
 const REQUIRED_PROFILE_FIELDS: Record<AppRole, readonly ProfileField[]> = {
@@ -81,6 +98,8 @@ export async function PATCH(
       : {}),
   };
 
+  const nextPhone = data.phone ?? data.noHp ?? undefined;
+
   const target = await prisma.user.findUnique({
     where: { id },
     select: {
@@ -91,6 +110,7 @@ export async function PATCH(
       student: {
         select: {
           id: true,
+          fundingType: true,
           _count: { select: { grades: true, behaviorLogs: true, parents: true } },
         },
       },
@@ -235,7 +255,9 @@ export async function PATCH(
     if (
       target.role === "ORTU" &&
       !target.parent &&
-      (data.nama !== undefined || data.noHp !== undefined)
+      (data.nama !== undefined ||
+        data.phone !== undefined ||
+        data.noHp !== undefined)
     ) {
       return jsonError("Profil orang tua tidak ditemukan.", 409);
     }
@@ -271,6 +293,7 @@ export async function PATCH(
   const keepCurrentSessionId =
     id === auth.user.id ? auth.user.sessionId : undefined;
   let revokedSessionCount = 0;
+  let settledInvoices = 0;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -281,6 +304,7 @@ export async function PATCH(
           ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
           ...(passwordHash ? { passwordHash } : {}),
           ...(roleChanged ? { role: nextRole } : {}),
+          ...(nextPhone !== undefined ? { phone: nextPhone } : {}),
         },
       });
 
@@ -343,7 +367,7 @@ export async function PATCH(
               data: {
                 userId: id,
                 nama: data.nama ?? "",
-                noHp: data.noHp ?? "",
+                noHp: nextPhone ?? "",
               },
             });
             break;
@@ -407,12 +431,26 @@ export async function PATCH(
                 data: profileData,
               });
             }
+
+            if (data.fundingType === "BEASISWA") {
+              const student = await tx.student.findUnique({
+                where: { userId: id },
+                select: { id: true },
+              });
+
+              if (student) {
+                settledInvoices += await settleScholarshipInvoices(
+                  tx,
+                  student.id,
+                );
+              }
+            }
             break;
           }
           case "ORTU": {
             const profileData: { nama?: string; noHp?: string } = {};
             if (data.nama !== undefined) profileData.nama = data.nama;
-            if (data.noHp !== undefined) profileData.noHp = data.noHp;
+            if (nextPhone !== undefined) profileData.noHp = nextPhone;
 
             if (Object.keys(profileData).length > 0) {
               await tx.parent.update({
@@ -485,15 +523,19 @@ export async function PATCH(
           .join(",") || "password",
         passwordChanged: Boolean(passwordHash),
         sessionsRevoked: revokedSessionCount,
+        settledInvoices,
       },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({
       id,
       email: data.email ?? target.email,
       role: nextRole,
       isActive: data.isActive ?? target.isActive,
+      settledInvoices,
     });
   } catch (error) {
     if (prismaErrorCode(error) === "P2002") {
@@ -602,6 +644,8 @@ export async function DELETE(
       metadata: { role: target.role, email: target.email },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({ id, deleted: true });
   } catch (error) {

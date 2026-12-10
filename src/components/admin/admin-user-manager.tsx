@@ -42,6 +42,7 @@ import type {
   StudentOption,
 } from "@/lib/dto";
 import { formatDate } from "@/lib/format";
+import { formatPhoneDisplay, isValidPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 const ROLES: AppRole[] = ["ADMIN", "DOSEN", "MAHASISWA", "ORTU"];
@@ -87,7 +88,7 @@ type UserFormState = {
   prodi: string;
   semester: string;
   fundingType: StudentFundingTypeValue;
-  noHp: string;
+  phone: string;
   parentIds: string[];
   studentIds: string[];
 };
@@ -107,7 +108,7 @@ function emptyForm(role: AppRole = "MAHASISWA"): UserFormState {
     prodi: "",
     semester: "1",
     fundingType: "MANDIRI",
-    noHp: "",
+    phone: "",
     parentIds: [],
     studentIds: [],
   };
@@ -131,7 +132,7 @@ function formFromUser(user: AdminUserRow): UserFormState {
     prodi: user.student?.prodi ?? "",
     semester: user.student ? String(user.student.semester) : "1",
     fundingType: user.student?.fundingType ?? "MANDIRI",
-    noHp: user.parent?.noHp ?? "",
+    phone: user.phone ?? user.parent?.noHp ?? "",
     parentIds: user.student?.parents.map((parent) => parent.id) ?? [],
     studentIds: user.parent?.children.map((child) => child.id) ?? [],
   };
@@ -154,9 +155,19 @@ function roleDetail(user: AdminUserRow): string {
     return `${EMPLOYMENT_LABELS[user.lecturer.employmentStatus]} · ${user.lecturer.gradeCount} nilai · ${user.lecturer.behaviorCount} catatan perilaku`;
   }
   if (user.parent) {
-    return `${user.parent.noHp} · ${user.parent.childCount} anak tertaut`;
+    return `${user.parent.childCount} anak tertaut`;
   }
   return "Tanpa profil tambahan";
+}
+
+function phoneLabel(user: AdminUserRow): string | null {
+  if (user.role === "ADMIN") {
+    return null;
+  }
+
+  return user.phone
+    ? formatPhoneDisplay(user.phone)
+    : "Nomor HP belum diisi";
 }
 
 function identifierLabel(user: AdminUserRow): string | null {
@@ -204,6 +215,7 @@ export function AdminUserManager({
 
       const haystack = [
         user.email,
+        user.phone,
         user.student?.nama,
         user.student?.nim,
         user.student?.nik,
@@ -238,7 +250,7 @@ export function AdminUserManager({
       parentOptions.map((parent) => ({
         id: parent.id,
         label: parent.nama,
-        description: `${parent.email} · ${parent.noHp}${
+        description: `${parent.email} · ${formatPhoneDisplay(parent.noHp)}${
           parent.children.length > 0
             ? ` · ${parent.children.length} anak`
             : ""
@@ -312,6 +324,10 @@ export function AdminUserManager({
   }
 
   function validateForm(): string | null {
+    if (form.role !== "ADMIN" && !isValidPhone(form.phone)) {
+      return "Nomor HP tidak valid. Contoh: 0812-3456-7890 atau 6281234567890.";
+    }
+
     if (form.role === "DOSEN" && form.identifierType !== "") {
       const identifierNumber = form.identifierNumber.trim();
 
@@ -341,6 +357,7 @@ export function AdminUserManager({
         return {
           ...base,
           nama: form.nama.trim(),
+          phone: form.phone.trim(),
           employmentStatus: form.employmentStatus,
           ...(identifierNumber
             ? { identifierType, identifierNumber }
@@ -353,6 +370,7 @@ export function AdminUserManager({
           nim: form.nim.trim(),
           nik: form.nik.trim(),
           nama: form.nama.trim(),
+          phone: form.phone.trim(),
           prodi: form.prodi.trim(),
           semester: Number(form.semester),
           fundingType: form.fundingType,
@@ -362,7 +380,7 @@ export function AdminUserManager({
         return {
           ...base,
           nama: form.nama.trim(),
-          noHp: form.noHp.trim(),
+          phone: form.phone.trim(),
           studentIds: form.studentIds,
         };
       case "ADMIN":
@@ -395,6 +413,7 @@ export function AdminUserManager({
     switch (form.role) {
       case "DOSEN": {
         body.nama = form.nama.trim();
+        body.phone = form.phone.trim();
         body.employmentStatus = form.employmentStatus;
         const identifierNumber = form.identifierNumber.trim();
 
@@ -409,6 +428,7 @@ export function AdminUserManager({
       }
       case "MAHASISWA":
         body.nama = form.nama.trim();
+        body.phone = form.phone.trim();
         body.nim = form.nim.trim();
         body.nik = form.nik.trim();
         body.prodi = form.prodi.trim();
@@ -418,7 +438,7 @@ export function AdminUserManager({
         break;
       case "ORTU":
         body.nama = form.nama.trim();
-        body.noHp = form.noHp.trim();
+        body.phone = form.phone.trim();
         body.studentIds = form.studentIds;
         break;
       case "ADMIN":
@@ -694,12 +714,12 @@ export function AdminUserManager({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={
                   lockedRole === "MAHASISWA"
-                    ? "Cari nama, NIM, NIK, prodi, orang tua…"
+                    ? "Cari nama, NIM, NIK, prodi, nomor HP, orang tua…"
                     : lockedRole === "DOSEN"
-                      ? "Cari nama, NIDN, atau NIDK…"
+                      ? "Cari nama, NIDN, NIDK, atau nomor HP…"
                       : lockedRole === "ORTU"
-                        ? "Cari nama, no HP, atau anak…"
-                        : "Cari email, nama, NIM, NIK, NIDN/NIDK…"
+                        ? "Cari nama, nomor HP, atau anak…"
+                        : "Cari email, nomor HP, nama, NIM, NIK, NIDN/NIDK…"
                 }
                 className="pl-9"
                 aria-label="Cari pengguna"
@@ -744,6 +764,7 @@ export function AdminUserManager({
                   const isEditing =
                     mode === "edit" && editing?.id === user.id;
                   const isCurrentUser = user.id === currentUserId;
+                  const phone = phoneLabel(user);
 
                   return (
                     <tr
@@ -771,6 +792,11 @@ export function AdminUserManager({
                             <p className="truncate font-mono text-[11px] text-ink/50">
                               {user.email}
                             </p>
+                            {phone ? (
+                              <p className="truncate font-mono text-[11px] text-ink/45">
+                                {phone}
+                              </p>
+                            ) : null}
                             {isEditing ? (
                               <p className="mt-1">
                                 <Badge variant="purple">Sedang diedit</Badge>
@@ -1053,6 +1079,30 @@ export function AdminUserManager({
                       />
                     </div>
 
+                    <div>
+                      <Label htmlFor="user-hp">Nomor HP</Label>
+                      <Input
+                        id="user-hp"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="0812-3456-7890 atau 6281234567890"
+                        value={form.phone}
+                        onChange={(event) =>
+                          update("phone", event.target.value)
+                        }
+                        required
+                        aria-describedby="user-hp-hint"
+                      />
+                      <p
+                        id="user-hp-hint"
+                        className="mt-1.5 text-[11px] leading-4 text-ink/50"
+                      >
+                        Dipakai untuk login pakai Nomor HP (Dosen, Mahasiswa,
+                        atau Orang Tua). Boleh diawali 08 atau 628.
+                      </p>
+                    </div>
+
                     {form.role === "DOSEN" ? (
                       <>
                         <div>
@@ -1209,18 +1259,6 @@ export function AdminUserManager({
 
                     {form.role === "ORTU" ? (
                       <>
-                        <div>
-                          <Label htmlFor="user-hp">Nomor HP</Label>
-                          <Input
-                            id="user-hp"
-                            type="tel"
-                            value={form.noHp}
-                            onChange={(event) =>
-                              update("noHp", event.target.value)
-                            }
-                            required
-                          />
-                        </div>
                         <div className="sm:col-span-2">
                           <RelationPicker
                             id="user-children"

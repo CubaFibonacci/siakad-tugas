@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
 import { getBehaviorForStudent } from "@/lib/data/academic";
-import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
   title: "Perilaku Saya",
@@ -29,12 +28,7 @@ export const instant = false;
 export default async function MahasiswaBehaviorPage() {
   const user = await requireRole("MAHASISWA");
 
-  const student = await prisma.student.findUnique({
-    where: { userId: user.id },
-    select: { id: true, nim: true, nama: true },
-  });
-
-  if (!student) {
+  if (!user.student) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -49,6 +43,7 @@ export default async function MahasiswaBehaviorPage() {
     );
   }
 
+  const student = user.student;
   const logs = await getBehaviorForStudent(student.id);
   const counts = logs.reduce(
     (total, log) => {

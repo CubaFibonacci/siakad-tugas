@@ -144,8 +144,8 @@ export function LoginForm() {
             aria-invalid={Boolean(error)}
           />
           <p className="mt-1.5 text-[11px] leading-5 text-ink/55">
-            Khusus akun Orang Tua. Gunakan nomor HP yang terdaftar pada Admin,
-            boleh diawali 08 atau 628.
+            Gunakan nomor HP yang terdaftar (untuk Dosen, Mahasiswa, atau
+            Orang Tua), boleh diawali 08 atau 628.
           </p>
         </div>
       )}

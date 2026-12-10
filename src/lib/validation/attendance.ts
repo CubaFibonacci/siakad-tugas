@@ -20,15 +20,21 @@ const catatanSchema = z
   .nullable()
   .optional();
 
+const pertemuanSchema = z.coerce
+  .number({ message: "Pertemuan harus berupa angka." })
+  .int("Pertemuan harus bilangan bulat.")
+  .min(1, "Pertemuan minimal 1.")
+  .max(13, "Pertemuan maksimal 13.");
+
+const tanggalSchema = z.coerce.date({
+  message: "Tanggal pertemuan tidak valid.",
+});
+
 export const saveAttendanceSchema = z
   .object({
     classId: z.string().trim().min(1, "Kelas wajib dipilih.").max(64),
-    pertemuan: z
-      .number()
-      .int("Pertemuan harus bilangan bulat.")
-      .min(1, "Pertemuan minimal 1.")
-      .max(13, "Pertemuan maksimal 13."),
-    tanggal: z.coerce.date({ message: "Tanggal pertemuan tidak valid." }),
+    pertemuan: pertemuanSchema,
+    tanggal: tanggalSchema,
     entries: z
       .array(
         z

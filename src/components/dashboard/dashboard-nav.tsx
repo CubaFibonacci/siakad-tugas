@@ -225,6 +225,7 @@ export const DashboardNav = memo(function DashboardNav({
             <Link
               key={item.label}
               href={item.href ?? "#"}
+              prefetch={true}
               onClick={onNavigate}
               aria-current={isActive ? "page" : undefined}
               className={cn(
@@ -256,6 +257,7 @@ export const DashboardNav = memo(function DashboardNav({
               <Link
                 key={item.label}
                 href={firstChild?.href ?? "#"}
+                prefetch={true}
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.label}
@@ -316,6 +318,7 @@ export const DashboardNav = memo(function DashboardNav({
                       <Link
                         key={child.label}
                         href={child.href ?? "#"}
+                        prefetch={true}
                         onClick={onNavigate}
                         aria-current={childActive ? "page" : undefined}
                         className={cn(
@@ -343,6 +346,7 @@ export const DashboardNav = memo(function DashboardNav({
           <Link
             key={item.label}
             href={item.href ?? "#"}
+            prefetch={true}
             onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
             aria-label={collapsed ? item.label : undefined}

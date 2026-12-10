@@ -134,10 +134,6 @@ export async function getCatalogProdiOptions(): Promise<string[]> {
   ].sort((a, b) => a.localeCompare(b, "id"));
 }
 
-/**
- * Memastikan jadwal kelas tidak bertabrakan dengan jadwal lain, baik dari sisi
- * dosen pengampu maupun ruangan pada hari dan jam yang sama.
- */
 export async function findClassScheduleConflict({
   lecturerId,
   schedules,

@@ -38,31 +38,7 @@ export const instant = false;
 export default async function OrangTuaDashboardPage() {
   const user = await requireRole("ORTU");
 
-  const parent = await prisma.parent.findUnique({
-    where: { userId: user.id },
-    select: {
-      id: true,
-      nama: true,
-      noHp: true,
-      children: {
-        orderBy: { createdAt: "asc" },
-        select: {
-          student: {
-            select: {
-              id: true,
-              nim: true,
-              nik: true,
-              nama: true,
-              prodi: true,
-              semester: true,
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!parent) {
+  if (!user.parentId) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -77,9 +53,26 @@ export default async function OrangTuaDashboardPage() {
     );
   }
 
-  const children: ChildSummary[] = parent.children.map(
-    (link) => link.student,
-  );
+  const parentId = user.parentId;
+
+  const links = await prisma.parentStudent.findMany({
+    where: { parentId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      student: {
+        select: {
+          id: true,
+          nim: true,
+          nik: true,
+          nama: true,
+          prodi: true,
+          semester: true,
+        },
+      },
+    },
+  });
+
+  const children: ChildSummary[] = links.map((link) => link.student);
   const notifications = children[0]
     ? await getImportantNotifications(children[0].id, {
         childId: children[0].id,
@@ -90,7 +83,7 @@ export default async function OrangTuaDashboardPage() {
     <div className="space-y-7">
       <PageHeader
         eyebrow="Orang tua workspace"
-        title={`Halo, ${parent.nama}.`}
+        title={`Halo, ${user.displayName}.`}
         description="Pantau data akademik anak Anda. Akses bersifat baca saja dan dibatasi ketat pada anak yang tertaut."
         action={<Badge variant="lime">Read-only</Badge>}
       />

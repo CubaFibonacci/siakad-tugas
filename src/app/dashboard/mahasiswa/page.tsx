@@ -85,24 +85,14 @@ const shortcuts = [
 export default async function MahasiswaDashboardPage() {
   const user = await requireRole("MAHASISWA");
 
-  const student = await prisma.student.findUnique({
-    where: { userId: user.id },
-    select: {
-      id: true,
-      nim: true,
-      nik: true,
-      nama: true,
-      prodi: true,
-      semester: true,
-      _count: { select: { behaviorLogs: true } },
-    },
-  });
-
-  if (!student) {
+  if (!user.student) {
     return <StudentProfileMissing eyebrow="Mahasiswa workspace" />;
   }
 
-  const [grades, assignments, schedules] = await Promise.all([
+  const student = user.student;
+
+  const [behaviorCount, grades, assignments, schedules] = await Promise.all([
+    prisma.behaviorLog.count({ where: { studentId: student.id } }),
     getGradesForStudent(student.id),
     getAssignmentsForStudent(student.id, student.semester),
     getSchedulesForStudent(student.id, student.semester),
@@ -150,7 +140,7 @@ export default async function MahasiswaDashboardPage() {
         />
         <StatCard
           label="Catatan perilaku"
-          value={student._count.behaviorLogs}
+          value={behaviorCount}
           icon={Sparkles}
           accent="white"
           hint="Hanya dapat dibaca"

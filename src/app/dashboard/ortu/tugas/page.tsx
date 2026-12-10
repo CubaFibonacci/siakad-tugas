@@ -33,8 +33,18 @@ export default async function OrtuAssignmentsPage({
     );
   }
 
+  const params = await searchParams;
+  const rawSemester = Array.isArray(params.semester)
+    ? params.semester[0]
+    : params.semester;
+  const showAllSemesters = !rawSemester || rawSemester === "all";
+
   const { selected, semester, semesters, children } = context;
-  const assignments = await getAssignmentsForStudent(selected.id, semester);
+  const assignments = await getAssignmentsForStudent(
+    selected.id,
+    showAllSemesters ? undefined : semester,
+  );
+  const submissionSemester = showAllSemesters ? "all" : semester;
   const submitted = assignments.filter(
     (assignment) => assignment.submission?.submittedAt,
   ).length;
@@ -47,7 +57,7 @@ export default async function OrtuAssignmentsPage({
       <PageHeader
         eyebrow="Orang tua · Tugas"
         title={`Tugas ${selected.nama}.`}
-        description="Pantau tugas yang belum dikumpulkan dan yang sudah lewat deadline."
+        description="Pantau seluruh tugas dari kelas yang diikuti anak, termasuk yang belum dikumpulkan dan yang sudah lewat deadline."
         action={
           <Badge variant={late > 0 ? "danger" : "lime"}>
             <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -64,10 +74,11 @@ export default async function OrtuAssignmentsPage({
 
       <SemesterFilter
         basePath="/dashboard/ortu/tugas"
-        semester={semester}
+        semester={submissionSemester}
         semesters={semesters}
         activeSemester={selected.semester}
         extraQuery={{ anak: selected.id }}
+        allowAll
         label="Semester tugas"
       />
 
@@ -76,11 +87,13 @@ export default async function OrtuAssignmentsPage({
         className="grid gap-4 sm:grid-cols-3"
       >
         <StatCard
-          label="Tugas semester ini"
+          label={showAllSemesters ? "Tugas semua semester" : "Tugas semester ini"}
           value={assignments.length}
           icon={NotebookPen}
           accent="purple"
-          hint={`Semester ${semester}`}
+          hint={
+            showAllSemesters ? "Semua kelas yang diikuti" : `Semester ${semester}`
+          }
         />
         <StatCard
           label="Sudah dikumpulkan"

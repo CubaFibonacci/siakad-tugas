@@ -32,7 +32,7 @@ import type {
   LecturerAttendanceData,
   LecturerClassOption,
 } from "@/lib/dto";
-import { formatJakartaDateKey } from "@/lib/format";
+import { formatJakartaDateKey, jakartaDayStart } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const STATUSES: AttendanceStatusValue[] = [
@@ -69,6 +69,7 @@ export function DosenAttendanceManager({
     return recorded ? formatJakartaDateKey(recorded) : todayJakarta();
   });
   const [edits, setEdits] = useState<Record<string, AttendanceEdit>>({});
+  const [savedMeetings, setSavedMeetings] = useState<Record<number, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -76,18 +77,20 @@ export function DosenAttendanceManager({
   const meetingSummary = useMemo(() => {
     const summary = new Map<number, string>();
 
-    if (!data) {
-      return summary;
-    }
-
-    for (const item of data.meetings) {
-      if (item.tanggal) {
-        summary.set(item.pertemuan, item.tanggal);
+    if (data) {
+      for (const item of data.meetings) {
+        if (item.tanggal) {
+          summary.set(item.pertemuan, item.tanggal);
+        }
       }
     }
 
+    for (const [pertemuan, tanggal] of Object.entries(savedMeetings)) {
+      summary.set(Number(pertemuan), tanggal);
+    }
+
     return summary;
-  }, [data]);
+  }, [data, savedMeetings]);
 
   const recordsByStudent = useMemo(() => {
     const map = new Map<
@@ -174,7 +177,7 @@ export function DosenAttendanceManager({
       return;
     }
 
-    const tanggal = new Date(`${date}T00:00:00+07:00`);
+    const tanggal = jakartaDayStart(date);
 
     if (Number.isNaN(tanggal.getTime())) {
       setError("Tanggal pertemuan tidak valid.");
@@ -217,6 +220,10 @@ export function DosenAttendanceManager({
     setSuccess(
       `Absensi pertemuan ${meeting} tersimpan untuk ${result.data.saved} mahasiswa.`,
     );
+    setSavedMeetings((current) => ({
+      ...current,
+      [meeting]: tanggal.toISOString(),
+    }));
     setEdits((current) => {
       const next = { ...current };
       for (const student of data.students) {

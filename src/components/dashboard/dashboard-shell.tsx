@@ -21,6 +21,7 @@ import { ROLE_LABELS } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
 import { DashboardNav } from "./dashboard-nav";
+import { DashboardAutoRefresh } from "./dashboard-auto-refresh";
 
 const SIDEBAR_STORAGE_KEY = "siakad.sidebar.collapsed";
 const SIDEBAR_CHANGE_EVENT = "siakad:sidebar-change";
@@ -258,6 +259,7 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen bg-paper">
+      <DashboardAutoRefresh role={user.role} />
       <div className="mx-auto flex min-h-screen w-full max-w-[1600px]">
         <aside
           className={cn(

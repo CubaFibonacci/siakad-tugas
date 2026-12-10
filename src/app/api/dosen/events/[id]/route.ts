@@ -7,6 +7,7 @@ import {
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { updateAcademicEventSchema } from "@/lib/validation/events";
 
 async function findOwnedEvent(id: string, lecturerId: string) {
@@ -90,6 +91,8 @@ export async function PATCH(
     request,
   });
 
+  revalidateDashboardData();
+
   return jsonOk({ id });
 }
 
@@ -136,6 +139,8 @@ export async function DELETE(
     },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({ id, deleted: true });
 }

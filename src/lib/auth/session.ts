@@ -20,6 +20,26 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
   return verifySessionToken(token);
 });
 
+export type SessionStudentProfile = {
+  id: string;
+  nim: string;
+  nik: string;
+  nama: string;
+  prodi: string;
+  semester: number;
+};
+
+export type SessionParentProfile = {
+  id: string;
+  nama: string;
+  noHp: string;
+};
+
+export type SessionLecturerProfile = {
+  id: string;
+  nama: string;
+};
+
 export type SessionUser = {
   id: string;
   email: string;
@@ -29,6 +49,9 @@ export type SessionUser = {
   studentId: string | null;
   parentId: string | null;
   lecturerId: string | null;
+  student: SessionStudentProfile | null;
+  parent: SessionParentProfile | null;
+  lecturer: SessionLecturerProfile | null;
 };
 
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
@@ -49,8 +72,17 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
           email: true,
           role: true,
           isActive: true,
-          student: { select: { id: true, nama: true } },
-          parent: { select: { id: true, nama: true } },
+          student: {
+            select: {
+              id: true,
+              nim: true,
+              nik: true,
+              nama: true,
+              prodi: true,
+              semester: true,
+            },
+          },
+          parent: { select: { id: true, nama: true, noHp: true } },
           lecturer: { select: { id: true, nama: true } },
         },
       },
@@ -88,6 +120,9 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     studentId: user.student?.id ?? null,
     parentId: user.parent?.id ?? null,
     lecturerId: user.lecturer?.id ?? null,
+    student: user.student,
+    parent: user.parent,
+    lecturer: user.lecturer,
   };
 });
 

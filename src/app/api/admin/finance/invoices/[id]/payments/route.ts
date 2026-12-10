@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { invoiceStatusFor } from "@/lib/finance";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { createPaymentSchema } from "@/lib/validation/finance";
 
 export async function POST(
@@ -42,11 +43,19 @@ export async function POST(
       jumlah: true,
       jumlahDibayar: true,
       status: true,
+      student: { select: { fundingType: true } },
     },
   });
 
   if (!invoice) {
     return jsonError("Tagihan tidak ditemukan.", 404);
+  }
+
+  if (invoice.student.fundingType === "BEASISWA") {
+    return jsonError(
+      "Tagihan mahasiswa penerima beasiswa sudah dibebaskan otomatis.",
+      409,
+    );
   }
 
   const remaining = invoice.jumlah - invoice.jumlahDibayar;
@@ -100,5 +109,10 @@ export async function POST(
     request,
   });
 
-  return jsonOk({ id: payment.id, status: invoiceStatusFor(invoice.jumlah, nextPaid) }, 201);
+  revalidateDashboardData();
+
+  return jsonOk(
+    { id: payment.id, status: invoiceStatusFor(invoice.jumlah, nextPaid) },
+    201,
+  );
 }

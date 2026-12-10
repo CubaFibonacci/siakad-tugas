@@ -26,7 +26,7 @@ if (process.env.NODE_ENV === "production") {
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  partialPrefetching: true,
+  partialPrefetching: false,
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],

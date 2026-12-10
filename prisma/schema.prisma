@@ -67,6 +67,7 @@ enum AttendanceStatus {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
+  phone        String?  @unique
   passwordHash String
   role         Role
   isActive     Boolean  @default(true)
@@ -102,6 +103,7 @@ model Student {
 
   @@index([nama])
   @@index([fundingType])
+  @@index([semester])
 }
 
 model Parent {

@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getAssignmentsForLecturer } from "@/lib/data/learning";
+import { revalidateDosenData, revalidateMahasiswaData, revalidateOrtuData } from "@/lib/revalidate";
 import { createAssignmentSchema } from "@/lib/validation/academic";
 
 export async function GET() {
@@ -98,6 +99,10 @@ export async function POST(request: Request) {
     },
     request,
   });
+
+  revalidateDosenData();
+  revalidateMahasiswaData();
+  revalidateOrtuData();
 
   return jsonOk(
     {

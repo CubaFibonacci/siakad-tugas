@@ -50,6 +50,11 @@ import {
   dayLabel,
   timeToMinutes,
 } from "@/lib/schedule";
+import {
+  MAX_SEMESTER,
+  MIN_SEMESTER,
+  SEMESTER_OPTIONS,
+} from "@/lib/semester";
 import { cn } from "@/lib/utils";
 
 type TabKey = "courses" | "classes";
@@ -78,7 +83,6 @@ type ClassFormState = {
 };
 
 const SKS_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
-const SEMESTER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 function emptyCourseForm(prodiOptions: string[]): CourseFormState {
   return {
@@ -316,8 +320,14 @@ export function AdminCourseClassManager({
       setCourseError("SKS harus bilangan bulat 1–8.");
       return;
     }
-    if (!Number.isInteger(semester) || semester < 1 || semester > 8) {
-      setCourseError("Semester harus bilangan bulat 1–8.");
+    if (
+      !Number.isInteger(semester) ||
+      semester < MIN_SEMESTER ||
+      semester > MAX_SEMESTER
+    ) {
+      setCourseError(
+        `Semester harus bilangan bulat ${MIN_SEMESTER}–${MAX_SEMESTER}.`,
+      );
       return;
     }
     if (prodi.length < 2) {

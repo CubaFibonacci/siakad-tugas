@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getParentLinkData } from "@/lib/data/admin";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { parentLinkSchema } from "@/lib/validation/admin";
 
 export async function GET() {
@@ -127,6 +128,8 @@ export async function POST(request: Request) {
       metadata: { parentId, studentId },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({ parentId, studentId }, 201);
   } catch (error) {

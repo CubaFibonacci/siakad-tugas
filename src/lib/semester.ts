@@ -1,8 +1,27 @@
-export const SEMESTER_OPTIONS = [1, 2, 3, 4, 5] as const;
+export const MIN_SEMESTER = 1;
+export const MAX_SEMESTER = 14;
+
+export const SEMESTER_OPTIONS: number[] = Array.from(
+  { length: MAX_SEMESTER - MIN_SEMESTER + 1 },
+  (_, index) => MIN_SEMESTER + index,
+);
+
+export function isSemesterInRange(value: number): boolean {
+  return (
+    Number.isInteger(value) && value >= MIN_SEMESTER && value <= MAX_SEMESTER
+  );
+}
 
 export function semesterOptionsFor(activeSemester: number): number[] {
-  const highest = Math.max(5, activeSemester);
-  return Array.from({ length: highest }, (_, index) => index + 1);
+  const requested = Number.isFinite(activeSemester)
+    ? Math.trunc(activeSemester)
+    : MIN_SEMESTER;
+  const highest = Math.min(MAX_SEMESTER, Math.max(5, requested));
+
+  return Array.from(
+    { length: highest - MIN_SEMESTER + 1 },
+    (_, index) => MIN_SEMESTER + index,
+  );
 }
 
 export function parseSemesterParam(
@@ -12,7 +31,7 @@ export function parseSemesterParam(
   const raw = Array.isArray(value) ? value[0] : value;
   const parsed = Number(raw);
 
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 14) {
+  if (!isSemesterInRange(parsed)) {
     return fallback;
   }
 

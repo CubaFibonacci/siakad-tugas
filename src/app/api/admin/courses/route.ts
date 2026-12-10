@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getCourseCatalogForAdmin } from "@/lib/data/catalog";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { createCourseSchema } from "@/lib/validation/catalog";
 
 export async function GET() {
@@ -72,6 +73,8 @@ export async function POST(request: Request) {
       },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({ id: course.id }, 201);
   } catch (error) {

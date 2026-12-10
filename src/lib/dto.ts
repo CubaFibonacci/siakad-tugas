@@ -52,6 +52,7 @@ export type AdminParentProfile = {
 export type AdminUserRow = {
   id: string;
   email: string;
+  phone: string | null;
   role: AppRole;
   isActive: boolean;
   createdAt: string;

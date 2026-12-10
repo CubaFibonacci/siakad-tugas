@@ -6,8 +6,9 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { OrtuAccessState } from "@/components/ortu/ortu-access-state";
 import { OrtuChildNav } from "@/components/ortu/ortu-child-nav";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { getInvoicesForStudent } from "@/lib/data/learning";
+import { getStudentFinanceOverview } from "@/lib/data/learning";
 import { formatCurrency } from "@/lib/format";
 import { getOrtuPageContext } from "@/lib/page-context";
 
@@ -31,7 +32,10 @@ export default async function OrtuFinancePage({
   }
 
   const { selected, children } = context;
-  const invoices = await getInvoicesForStudent(selected.id);
+  const { fundingType, invoices } = await getStudentFinanceOverview(
+    selected.id,
+  );
+  const isScholarship = fundingType === "BEASISWA";
   const total = invoices.reduce((sum, invoice) => sum + invoice.jumlah, 0);
   const paid = invoices.reduce(
     (sum, invoice) => sum + invoice.jumlahDibayar,
@@ -51,10 +55,19 @@ export default async function OrtuFinancePage({
         action={
           <Badge variant={unpaidCount > 0 ? "danger" : "lime"}>
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-            {unpaidCount} tagihan belum lunas
+            {isScholarship
+              ? "Penerima beasiswa"
+              : `${unpaidCount} tagihan belum lunas`}
           </Badge>
         }
       />
+
+      {isScholarship ? (
+        <Alert variant="success">
+          Status beasiswa anak aktif. Seluruh tagihan telah dibebaskan otomatis
+          dan sisa tagihan Rp0.
+        </Alert>
+      ) : null}
 
       <OrtuChildNav
         students={children}
@@ -74,22 +87,33 @@ export default async function OrtuFinancePage({
           hint={`${invoices.length} tagihan`}
         />
         <StatCard
-          label="Sudah dibayar"
+          label={isScholarship ? "Ditanggung beasiswa" : "Sudah dibayar"}
           value={formatCurrency(paid)}
           icon={CreditCard}
           accent="lime"
-          hint="Akumulasi pembayaran"
+          hint={
+            isScholarship
+              ? "Dibebaskan melalui status beasiswa"
+              : "Akumulasi pembayaran"
+          }
         />
         <StatCard
           label="Sisa tagihan"
           value={formatCurrency(remaining)}
           icon={Wallet}
           accent={remaining > 0 ? "orange" : "cream"}
-          hint={`${unpaidCount} tagihan belum lunas`}
+          hint={
+            isScholarship
+              ? "Dibebaskan melalui beasiswa"
+              : `${unpaidCount} tagihan belum lunas`
+          }
         />
       </section>
 
-      <FinanceInvoices invoices={invoices} />
+      <FinanceInvoices
+        invoices={invoices}
+        fundedByScholarship={isScholarship}
+      />
     </div>
   );
 }

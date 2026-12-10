@@ -14,7 +14,7 @@ import type {
   StudentFundingTypeValue,
   StudentInvoiceRow,
 } from "@/lib/dto";
-import { SCHOLARSHIP_WAIVER_NOTE } from "@/lib/finance";
+import { withWaiverNote } from "@/lib/data/finance";
 import { prisma } from "@/lib/prisma";
 
 export { dayLabel } from "@/lib/schedule";
@@ -724,13 +724,6 @@ export type StudentFinanceOverview = {
   invoices: StudentInvoiceRow[];
 };
 
-/**
- * Data keuangan kanonik untuk halaman Mahasiswa dan Orang Tua.
- *
- * Flag beasiswa dibaca langsung dari tabel Student. Bila masih ada tagihan
- * lama yang belum terselesaikan, tampilan dinormalisasi menjadi lunas agar
- * sisa tagihan selalu Rp0 selama status beasiswa aktif.
- */
 export async function getStudentFinanceOverview(
   studentId: string,
 ): Promise<StudentFinanceOverview> {
@@ -754,11 +747,7 @@ export async function getStudentFinanceOverview(
       ...invoice,
       status: "PAID" as const,
       jumlahDibayar: invoice.jumlah,
-      catatan: invoice.catatan?.includes(SCHOLARSHIP_WAIVER_NOTE)
-        ? invoice.catatan
-        : [invoice.catatan, SCHOLARSHIP_WAIVER_NOTE]
-            .filter(Boolean)
-            .join("\n"),
+      catatan: withWaiverNote(invoice.catatan),
     })),
   };
 }
@@ -797,6 +786,7 @@ export async function getImportantNotifications(
         studentId,
         status: { not: "PAID" },
         jatuhTempo: { lte: inSevenDays },
+        student: { fundingType: { not: "BEASISWA" } },
       },
       orderBy: { jatuhTempo: "asc" },
       take: 5,

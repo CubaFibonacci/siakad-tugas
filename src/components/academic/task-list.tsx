@@ -1,12 +1,19 @@
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 
+import { AssignmentSubmitButton } from "@/components/academic/assignment-submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { AssignmentRow } from "@/lib/dto";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function TaskList({ assignments }: { assignments: AssignmentRow[] }) {
+export function TaskList({
+  assignments,
+  canSubmit = false,
+}: {
+  assignments: AssignmentRow[];
+  canSubmit?: boolean;
+}) {
   if (assignments.length === 0) {
     return (
       <Card className="p-5">
@@ -72,6 +79,12 @@ export function TaskList({ assignments }: { assignments: AssignmentRow[] }) {
                     <span className="text-sm font-bold">
                       Nilai {assignment.submission.nilai}
                     </span>
+                  ) : null}
+                  {canSubmit && !submitted ? (
+                    <AssignmentSubmitButton
+                      assignmentId={assignment.id}
+                      late={late}
+                    />
                   ) : null}
                 </div>
               </div>

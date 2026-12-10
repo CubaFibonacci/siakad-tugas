@@ -1,22 +1,46 @@
 import { Prisma } from "@prisma/client";
 
 export function prismaErrorCode(error: unknown): string | null {
-  return error instanceof Prisma.PrismaClientKnownRequestError
-    ? error.code
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    return error.code;
+  }
+
+  const code = readErrorField(error, "code");
+
+  return typeof code === "string" && /^P\d{3,4}$/.test(code) ? code : null;
+}
+
+function readErrorField(error: unknown, field: string): unknown {
+  if (typeof error !== "object" || error === null) {
+    return undefined;
+  }
+
+  return (error as Record<string, unknown>)[field];
+}
+
+function errorMeta(error: unknown): Record<string, unknown> | null {
+  const meta =
+    error instanceof Prisma.PrismaClientKnownRequestError
+      ? error.meta
+      : readErrorField(error, "meta");
+
+  return typeof meta === "object" && meta !== null
+    ? (meta as Record<string, unknown>)
     : null;
 }
 
-export function uniqueConstraintMessage(error: unknown): string {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
-    return "Data unik sudah digunakan.";
+export function uniqueConstraintFields(error: unknown): string[] {
+  const target = errorMeta(error)?.target;
+
+  if (Array.isArray(target)) {
+    return target.map(String);
   }
 
-  const target = error.meta?.target;
-  const fields = Array.isArray(target)
-    ? target.map(String)
-    : typeof target === "string"
-      ? [target]
-      : [];
+  return typeof target === "string" ? [target] : [];
+}
+
+export function uniqueConstraintMessage(error: unknown): string {
+  const fields = uniqueConstraintFields(error);
 
   if (fields.some((field) => field.includes("email"))) {
     return "Email sudah digunakan.";

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { schedulesOverlap, TIME_PATTERN } from "@/lib/schedule";
+import { MAX_SEMESTER, MIN_SEMESTER } from "@/lib/semester";
 
 const idSchema = z.string().trim().min(1, "Data wajib dipilih.").max(64);
 
@@ -30,8 +31,8 @@ const sksSchema = z
 const semesterSchema = z
   .number({ message: "Semester harus berupa angka." })
   .int("Semester harus bilangan bulat.")
-  .min(1, "Semester minimal 1.")
-  .max(8, "Semester maksimal 8.");
+  .min(MIN_SEMESTER, `Semester minimal ${MIN_SEMESTER}.`)
+  .max(MAX_SEMESTER, `Semester maksimal ${MAX_SEMESTER}.`);
 
 const prodiSchema = z
   .string()

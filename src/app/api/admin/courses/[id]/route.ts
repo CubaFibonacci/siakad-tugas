@@ -1,13 +1,17 @@
 import { recordAuditEvent } from "@/lib/audit/log";
 import { requireApiRole } from "@/lib/auth/api";
 import { prisma } from "@/lib/prisma";
-import { prismaErrorCode } from "@/lib/api/prisma-errors";
+import {
+  prismaErrorCode,
+  uniqueConstraintFields,
+} from "@/lib/api/prisma-errors";
 import {
   readJsonBody,
   rejectCrossOrigin,
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { updateCourseSchema } from "@/lib/validation/catalog";
 
 export async function PATCH(
@@ -40,7 +44,7 @@ export async function PATCH(
 
   const target = await prisma.course.findUnique({
     where: { id },
-    select: { id: true, kode: true, nama: true },
+    select: { id: true, kode: true, nama: true, semester: true },
   });
 
   if (!target) {
@@ -56,10 +60,65 @@ export async function PATCH(
     return jsonError("Kode mata kuliah sudah digunakan.", 409);
   }
 
+  const syncGrades =
+    target.nama !== data.nama || target.semester !== data.semester;
+
+  if (syncGrades) {
+    const gradesToSync = await prisma.grade.findMany({
+      where: { courseId: id },
+      select: { studentId: true },
+    });
+
+    if (gradesToSync.length > 0) {
+      const studentIds = [
+        ...new Set(gradesToSync.map((grade) => grade.studentId)),
+      ];
+      const hasDuplicateStudent = studentIds.length !== gradesToSync.length;
+
+      const conflictingGrade = hasDuplicateStudent
+        ? null
+        : await prisma.grade.findFirst({
+            where: {
+              studentId: { in: studentIds },
+              mataKuliah: data.nama,
+              semester: data.semester,
+              OR: [{ courseId: null }, { courseId: { not: id } }],
+            },
+            select: { studentId: true },
+          });
+
+      if (hasDuplicateStudent || conflictingGrade) {
+        return jsonError(
+          "Nama/semester baru bertabrakan dengan nilai mahasiswa yang sudah tercatat pada mata kuliah ini. Rapikan nilai tersebut terlebih dahulu.",
+          409,
+        );
+      }
+    }
+  }
+
   try {
-    await prisma.course.update({
-      where: { id },
-      data,
+    const { syncedGrades } = await prisma.$transaction(async (tx) => {
+      await tx.course.update({
+        where: { id },
+        data,
+      });
+
+      if (!syncGrades) {
+        return { syncedGrades: 0 };
+      }
+
+      const synced = await tx.grade.updateMany({
+        where: {
+          courseId: id,
+          OR: [
+            { mataKuliah: { not: data.nama } },
+            { semester: { not: data.semester } },
+          ],
+        },
+        data: { mataKuliah: data.nama, semester: data.semester },
+      });
+
+      return { syncedGrades: synced.count };
     });
 
     await recordAuditEvent({
@@ -75,13 +134,30 @@ export async function PATCH(
         prodi: data.prodi,
         previousKode: target.kode,
         previousNama: target.nama,
+        previousSemester: target.semester,
+        syncedGrades,
       },
       request,
     });
 
-    return jsonOk({ id });
+    revalidateDashboardData();
+
+    return jsonOk({ id, syncedGrades });
   } catch (error) {
     if (prismaErrorCode(error) === "P2002") {
+      const fields = uniqueConstraintFields(error);
+
+      if (
+        fields.some(
+          (field) => field.includes("mataKuliah") || field.includes("semester"),
+        )
+      ) {
+        return jsonError(
+          "Perubahan mata kuliah membuat data nilai menjadi duplikat. Rapikan nilai mahasiswa terlebih dahulu.",
+          409,
+        );
+      }
+
       return jsonError("Kode mata kuliah sudah digunakan.", 409);
     }
 
@@ -140,6 +216,8 @@ export async function DELETE(
     },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({ id, deleted: true });
 }

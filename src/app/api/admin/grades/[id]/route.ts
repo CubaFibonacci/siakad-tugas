@@ -9,6 +9,7 @@ import {
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { updateAdminGradeSchema } from "@/lib/validation/academic";
 
 export async function PATCH(
@@ -111,6 +112,8 @@ export async function PATCH(
       request,
     });
 
+    revalidateDashboardData();
+
     return jsonOk({ id });
   } catch (error) {
     if (prismaErrorCode(error) === "P2002") {
@@ -168,6 +171,8 @@ export async function DELETE(
     },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({ id, deleted: true });
 }

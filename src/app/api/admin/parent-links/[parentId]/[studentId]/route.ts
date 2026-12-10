@@ -3,6 +3,7 @@ import { requireApiRole } from "@/lib/auth/api";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import { revalidateDashboardData } from "@/lib/revalidate";
 
 export async function DELETE(
   request: Request,
@@ -38,6 +39,8 @@ export async function DELETE(
     metadata: { parentId, studentId },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({ parentId, studentId, deleted: true });
 }

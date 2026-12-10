@@ -5,8 +5,9 @@ import { FinanceInvoices } from "@/components/academic/finance-invoices";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { StudentProfileMissing } from "@/components/mahasiswa/student-profile-missing";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { getInvoicesForStudent } from "@/lib/data/learning";
+import { getStudentFinanceOverview } from "@/lib/data/learning";
 import { formatCurrency } from "@/lib/format";
 import { getStudentPageContext } from "@/lib/page-context";
 
@@ -28,7 +29,8 @@ export default async function MahasiswaFinancePage({
   }
 
   const { student } = context;
-  const invoices = await getInvoicesForStudent(student.id);
+  const { fundingType, invoices } = await getStudentFinanceOverview(student.id);
+  const isScholarship = fundingType === "BEASISWA";
   const total = invoices.reduce((sum, invoice) => sum + invoice.jumlah, 0);
   const paid = invoices.reduce(
     (sum, invoice) => sum + invoice.jumlahDibayar,
@@ -48,10 +50,19 @@ export default async function MahasiswaFinancePage({
         action={
           <Badge variant={unpaidCount > 0 ? "danger" : "lime"}>
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-            {unpaidCount} tagihan belum lunas
+            {isScholarship
+              ? "Penerima beasiswa"
+              : `${unpaidCount} tagihan belum lunas`}
           </Badge>
         }
       />
+
+      {isScholarship ? (
+        <Alert variant="success">
+          Status beasiswa aktif. Seluruh tagihan telah dibebaskan otomatis dan
+          sisa tagihan Anda Rp0.
+        </Alert>
+      ) : null}
 
       <section
         aria-label="Ringkasan keuangan"
@@ -65,22 +76,34 @@ export default async function MahasiswaFinancePage({
           hint={`${invoices.length} tagihan tercatat`}
         />
         <StatCard
-          label="Sudah dibayar"
+          label={isScholarship ? "Ditanggung beasiswa" : "Sudah dibayar"}
           value={formatCurrency(paid)}
           icon={CreditCard}
           accent="lime"
-          hint="Akumulasi pembayaran"
+          hint={
+            isScholarship
+              ? "Dibebaskan melalui status beasiswa"
+              : "Akumulasi pembayaran"
+          }
         />
         <StatCard
           label="Sisa tagihan"
           value={formatCurrency(remaining)}
           icon={Wallet}
           accent={remaining > 0 ? "orange" : "cream"}
-          hint={`${unpaidCount} tagihan belum lunas`}
+          hint={
+            isScholarship
+              ? "Dibebaskan melalui beasiswa"
+              : `${unpaidCount} tagihan belum lunas`
+          }
         />
       </section>
 
-      <FinanceInvoices invoices={invoices} canPay />
+      <FinanceInvoices
+        invoices={invoices}
+        canPay={!isScholarship}
+        fundedByScholarship={isScholarship}
+      />
     </div>
   );
 }

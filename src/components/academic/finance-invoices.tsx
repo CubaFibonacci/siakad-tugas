@@ -38,9 +38,11 @@ type PaymentMethod = "VIRTUAL_ACCOUNT" | "TRANSFER" | "OTHER";
 export function FinanceInvoices({
   invoices,
   canPay = false,
+  fundedByScholarship = false,
 }: {
   invoices: StudentInvoiceRow[];
   canPay?: boolean;
+  fundedByScholarship?: boolean;
 }) {
   const router = useRouter();
   const [payingId, setPayingId] = useState<string | null>(null);
@@ -141,8 +143,10 @@ export function FinanceInvoices({
                     {formatCurrency(invoice.jumlah)}
                   </CardTitle>
                   <p className="mt-1 text-[11px] text-ink/50">
-                    Jatuh tempo {formatDate(invoice.jatuhTempo)} · dibayar{" "}
-                    {formatCurrency(invoice.jumlahDibayar)}
+                    Jatuh tempo {formatDate(invoice.jatuhTempo)} ·{" "}
+                    {fundedByScholarship
+                      ? "dibebaskan melalui beasiswa"
+                      : `dibayar ${formatCurrency(invoice.jumlahDibayar)}`}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -152,7 +156,7 @@ export function FinanceInvoices({
                   <span className="text-xs font-bold">
                     Sisa {formatCurrency(remaining)}
                   </span>
-                  {canPay && remaining > 0 ? (
+                  {canPay && !fundedByScholarship && remaining > 0 ? (
                     <button
                       type="button"
                       onClick={() => startPayment(invoice)}
@@ -284,7 +288,9 @@ export function FinanceInvoices({
               {invoice.payments.length === 0 ? (
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-ink/55">
                   <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Belum ada pembayaran tercatat.
+                  {fundedByScholarship
+                    ? "Tidak ada pembayaran tunai; tagihan dibebaskan melalui beasiswa."
+                    : "Belum ada pembayaran tercatat."}
                 </p>
               ) : (
                 <div className="mt-2">

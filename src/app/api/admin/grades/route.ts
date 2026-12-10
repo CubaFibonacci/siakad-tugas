@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getAllGradesForAdmin } from "@/lib/data/academic";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { createAdminGradeSchema } from "@/lib/validation/academic";
 
 export async function GET() {
@@ -88,6 +89,8 @@ export async function POST(request: Request) {
       },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({ id: grade.id }, 201);
   } catch (error) {

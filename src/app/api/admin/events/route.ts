@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getAcademicEvents } from "@/lib/data/admin";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { createAcademicEventSchema } from "@/lib/validation/events";
 
 export async function GET() {
@@ -65,6 +66,8 @@ export async function POST(request: Request) {
     },
     request,
   });
+
+  revalidateDashboardData();
 
   return jsonOk({ id: event.id }, 201);
 }

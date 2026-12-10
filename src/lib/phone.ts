@@ -1,10 +1,3 @@
-/**
- * Normalisasi nomor HP Indonesia ke format internasional tanpa tanda baca.
- * Contoh: "0812-3456-7890" -> "6281234567890".
- *
- * Fungsi ini sengaja tidak memakai "server-only" agar dapat dipakai
- * oleh form login (client) dan API login (server).
- */
 export function normalizePhone(input: string): string | null {
   const digits = input.replace(/\D/g, "");
 
@@ -31,16 +24,22 @@ export function isValidPhone(input: string): boolean {
   return normalizePhone(input) !== null;
 }
 
-export function formatPhoneDisplay(input: string): string {
+export function toLocalPhone(input: string): string | null {
   const normalized = normalizePhone(input);
 
   if (!normalized) {
+    return null;
+  }
+
+  return `0${normalized.slice(2)}`;
+}
+
+export function formatPhoneDisplay(input: string): string {
+  const local = toLocalPhone(input);
+
+  if (!local) {
     return input;
   }
 
-  const local = `0${normalized.slice(2)}`;
-  return local.replace(
-    /^(\d{4})(\d{4})(\d+)$/,
-    "$1-$2-$3",
-  );
+  return local.replace(/^(\d{4})(\d{4})(\d+)$/, "$1-$2-$3");
 }

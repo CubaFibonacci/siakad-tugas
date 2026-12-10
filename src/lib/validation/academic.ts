@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MAX_SEMESTER, MIN_SEMESTER } from "@/lib/semester";
+
 const studentIdSchema = z
   .string()
   .trim()
@@ -27,8 +29,8 @@ const nilaiAngkaSchema = z
 const semesterSchema = z
   .number()
   .int("Semester harus bilangan bulat.")
-  .min(1, "Semester minimal 1.")
-  .max(14, "Semester maksimal 14.");
+  .min(MIN_SEMESTER, `Semester minimal ${MIN_SEMESTER}.`)
+  .max(MAX_SEMESTER, `Semester maksimal ${MAX_SEMESTER}.`);
 
 const classIdSchema = z.string().trim().min(1).max(64);
 
@@ -137,3 +139,15 @@ export const createAssignmentSchema = z
     deadline: tanggalSchema,
   })
   .strict();
+
+export const updateAssignmentSchema = z
+  .object({
+    classId: classIdSchema.optional(),
+    judul: judulTugasSchema.optional(),
+    deskripsi: deskripsiTugasSchema.optional(),
+    deadline: tanggalSchema.optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Tidak ada perubahan yang dikirim.",
+  });

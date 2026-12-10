@@ -1,7 +1,6 @@
 import "server-only";
 
 import { requireRole } from "@/lib/auth/session";
-import { prisma } from "@/lib/prisma";
 import { resolveOrtuChild } from "@/lib/data/ortu";
 import { parseSemesterParam, semesterOptionsFor } from "@/lib/semester";
 import type { ChildOption } from "@/lib/dto";
@@ -32,21 +31,11 @@ export async function getStudentPageContext(
 ): Promise<StudentPageContext> {
   const user = await requireRole("MAHASISWA");
 
-  const student = await prisma.student.findUnique({
-    where: { userId: user.id },
-    select: {
-      id: true,
-      nim: true,
-      nik: true,
-      nama: true,
-      prodi: true,
-      semester: true,
-    },
-  });
-
-  if (!student) {
+  if (!user.student) {
     return { state: "no-profile" };
   }
+
+  const student = user.student;
 
   const params = await searchParams;
   const semester = parseSemesterParam(params.semester, student.semester);

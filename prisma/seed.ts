@@ -12,9 +12,16 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
+import { normalizePhone, toLocalPhone } from "../src/lib/phone";
+
 const prisma = new PrismaClient();
 const BCRYPT_ROUNDS = 12;
 
+/**
+ * Akun demo. `phone` ditulis dalam format lokal (`08…`) agar mudah dibaca,
+ * lalu dinormalkan ke format kanonik `628…` sebelum disimpan di `User.phone`
+ * supaya bisa langsung dipakai login (Dosen, Mahasiswa, Orang Tua).
+ */
 const accounts = {
   admin: {
     email: "admin@siakad.test",
@@ -25,21 +32,25 @@ const accounts = {
     email: "dosen@siakad.test",
     password: "Dosen#2026",
     role: Role.DOSEN,
+    phone: "081200000101",
   },
   mahasiswa1: {
     email: "mahasiswa1@siakad.test",
     password: "Mhs1#2026",
     role: Role.MAHASISWA,
+    phone: "081200000102",
   },
   mahasiswa2: {
     email: "mahasiswa2@siakad.test",
     password: "Mhs2#2026",
     role: Role.MAHASISWA,
+    phone: "081200000103",
   },
   ortu: {
     email: "ortu@siakad.test",
     password: "Ortu#2026",
     role: Role.ORTU,
+    phone: "081234567890",
   },
 } as const;
 
@@ -322,6 +333,63 @@ async function upsertUser(
 }
 
 /**
+ * Tetapkan nomor HP login untuk akun demo.
+ *
+ * Nomor HP demo bisa saja sudah dipakai akun lain pada database yang sudah
+ * berisi data, dan nomor yang sudah tersimpan tidak boleh ditimpa karena
+ * mungkin sudah diperbarui Admin. Karena itu nomor dipasang hanya bila akun
+ * belum memilikinya, lalu dicari nomor bebas berikutnya bila nomor preferensi
+ * sudah terpakai — pola yang sama dengan `seedLecturerIdentifier`.
+ */
+async function claimDemoPhone(
+  userId: string,
+  preferred: string,
+): Promise<string | null> {
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { phone: true },
+  });
+
+  if (existing?.phone) {
+    return existing.phone;
+  }
+
+  const normalized = normalizePhone(preferred);
+
+  if (!normalized) {
+    return null;
+  }
+
+  const base = normalized.slice(0, -2);
+  const candidates = [normalized];
+
+  for (let index = 0; index <= 99; index += 1) {
+    const candidate = `${base}${String(index).padStart(2, "0")}`;
+
+    if (candidate !== normalized) {
+      candidates.push(candidate);
+    }
+  }
+
+  for (const candidate of candidates) {
+    const taken = await prisma.user.findFirst({
+      where: { phone: candidate },
+      select: { id: true },
+    });
+
+    if (!taken) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { phone: candidate },
+      });
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
+/**
  * NIDN demo bisa saja sudah dipakai dosen lain pada database yang sudah berisi
  * data. Gunakan NIDN yang tersimpan untuk akun seed bila ada, atau cari nomor
  * bebas terdekat agar seeder tetap idempoten.
@@ -354,6 +422,15 @@ async function seedLecturerIdentifier(
   }
 
   return null;
+}
+
+/** Tampilkan nomor HP demo dalam format lokal (`08…`) agar mudah dibaca. */
+function demoPhoneLabel(phone: string | null): string {
+  if (!phone) {
+    return "—";
+  }
+
+  return toLocalPhone(phone) ?? phone;
 }
 
 async function upsertGrade(
@@ -456,6 +533,19 @@ async function main() {
     accounts.ortu.role,
   );
 
+  // Nomor HP login untuk fitur "Masuk dengan Nomor HP" (Dosen, Mahasiswa,
+  // Orang Tua).
+  const dosenPhone = await claimDemoPhone(dosenUser.id, accounts.dosen.phone);
+  const mhs1Phone = await claimDemoPhone(
+    mhs1User.id,
+    accounts.mahasiswa1.phone,
+  );
+  const mhs2Phone = await claimDemoPhone(
+    mhs2User.id,
+    accounts.mahasiswa2.phone,
+  );
+  const ortuPhone = await claimDemoPhone(ortuUser.id, accounts.ortu.phone);
+
   const lecturerIdentifierNumber = await seedLecturerIdentifier(
     dosenUser.id,
     "0512038701",
@@ -524,12 +614,12 @@ async function main() {
     where: { userId: ortuUser.id },
     update: {
       nama: "Bambang Pratama",
-      noHp: "081234567890",
+      noHp: ortuPhone ?? "081234567890",
     },
     create: {
       userId: ortuUser.id,
       nama: "Bambang Pratama",
-      noHp: "081234567890",
+      noHp: ortuPhone ?? "081234567890",
     },
   });
 
@@ -892,10 +982,13 @@ async function main() {
     },
   });
 
+  // Tagihan dengan sisa bayaran (PARTIAL) sengaja dimiliki mahasiswa jalur
+  // mandiri. Mahasiswa penerima beasiswa (student1) hanya boleh memiliki
+  // tagihan LUNAS/BEASISWA dengan sisa Rp0.
   await prisma.financeInvoice.upsert({
     where: { id: "seed-invoice-003" },
     update: {
-      studentId: student1.id,
+      studentId: student2.id,
       jenis: "UKT",
       periode: "Ganjil 2026/2027 — termin 2",
       jumlah: 4500000,
@@ -906,7 +999,7 @@ async function main() {
     },
     create: {
       id: "seed-invoice-003",
-      studentId: student1.id,
+      studentId: student2.id,
       jenis: "UKT",
       periode: "Ganjil 2026/2027 — termin 2",
       jumlah: 4500000,
@@ -1029,26 +1122,31 @@ async function main() {
     {
       Peran: "ADMIN",
       Email: accounts.admin.email,
+      "Nomor HP": "—",
       Password: accounts.admin.password,
     },
     {
       Peran: "DOSEN",
       Email: accounts.dosen.email,
+      "Nomor HP": demoPhoneLabel(dosenPhone),
       Password: accounts.dosen.password,
     },
     {
       Peran: "MAHASISWA #1 (anak terdaftar)",
       Email: accounts.mahasiswa1.email,
+      "Nomor HP": demoPhoneLabel(mhs1Phone),
       Password: accounts.mahasiswa1.password,
     },
     {
       Peran: "MAHASISWA #2 (bukan anak ortu demo)",
       Email: accounts.mahasiswa2.email,
+      "Nomor HP": demoPhoneLabel(mhs2Phone),
       Password: accounts.mahasiswa2.password,
     },
     {
       Peran: "ORTU (hanya terhubung ke mahasiswa #1)",
       Email: accounts.ortu.email,
+      "Nomor HP": demoPhoneLabel(ortuPhone),
       Password: accounts.ortu.password,
     },
   ]);

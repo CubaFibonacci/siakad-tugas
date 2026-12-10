@@ -113,3 +113,13 @@ export function formatJakartaDateTimeInput(value: string | Date): string {
 
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
+
+export function jakartaDayStart(value: string | Date): Date {
+  const date = typeof value === "string" ? new Date(value) : value;
+
+  if (Number.isNaN(date.getTime())) {
+    return date;
+  }
+
+  return new Date(`${formatJakartaDateKey(date)}T00:00:00+07:00`);
+}

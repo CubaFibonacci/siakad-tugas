@@ -12,6 +12,7 @@ import {
   findClassScheduleConflict,
   getClassCatalogForAdmin,
 } from "@/lib/data/catalog";
+import { revalidateDashboardData } from "@/lib/revalidate";
 import { createClassSchema } from "@/lib/validation/catalog";
 
 export async function GET() {
@@ -131,6 +132,8 @@ export async function POST(request: Request) {
       },
       request,
     });
+
+    revalidateDashboardData();
 
     return jsonOk({ id: classSection.id }, 201);
   } catch (error) {

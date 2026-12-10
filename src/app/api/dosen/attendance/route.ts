@@ -1,14 +1,91 @@
 import { recordAuditEvent } from "@/lib/audit/log";
 import { requireApiRole } from "@/lib/auth/api";
-import { prisma } from "@/lib/prisma";
+import {
+  prismaErrorCode,
+  uniqueConstraintFields,
+} from "@/lib/api/prisma-errors";
 import {
   readJsonBody,
   rejectCrossOrigin,
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
-import { prismaErrorCode } from "@/lib/api/prisma-errors";
+import { jakartaDayStart } from "@/lib/format";
+import { prisma } from "@/lib/prisma";
+import {
+  revalidateDosenData,
+  revalidateMahasiswaData,
+  revalidateOrtuData,
+} from "@/lib/revalidate";
 import { saveAttendanceSchema } from "@/lib/validation/attendance";
+
+const ATTENDANCE_TX_TIMEOUT_MS = 20_000;
+const ATTENDANCE_TX_MAX_WAIT_MS = 10_000;
+
+const TRANSIENT_PRISMA_CODES = [
+  "P1001",
+  "P1002",
+  "P1008",
+  "P1017",
+  "P2024",
+  "P2028",
+] as const;
+
+type SaveFailure = {
+  code: string | null;
+  message: string;
+  status: number;
+};
+
+function saveFailure(error: unknown): SaveFailure {
+  const code = prismaErrorCode(error);
+  const fields = code === "P2002" ? uniqueConstraintFields(error) : [];
+
+  if (fields.includes("tanggal")) {
+    return {
+      code,
+      status: 409,
+      message:
+        "Tanggal ini sudah dipakai pertemuan lain pada kelas ini. Pilih tanggal berbeda atau perbarui pertemuan tersebut.",
+    };
+  }
+
+  if (fields.includes("pertemuan")) {
+    return {
+      code,
+      status: 409,
+      message:
+        "Sebagian absensi pertemuan ini sudah tersimpan. Muat ulang halaman lalu coba lagi.",
+    };
+  }
+
+  if (code === "P2002") {
+    return {
+      code,
+      status: 409,
+      message:
+        "Data absensi berbenturan dengan data yang tersimpan. Muat ulang halaman lalu coba lagi.",
+    };
+  }
+
+  if (
+    code !== null &&
+    (TRANSIENT_PRISMA_CODES as readonly string[]).includes(code)
+  ) {
+    return {
+      code,
+      status: 503,
+      message:
+        "Penyimpanan absensi melebihi batas waktu server. Coba lagi sebentar lagi.",
+    };
+  }
+
+  return {
+    code,
+    status: 500,
+    message: "Gagal menyimpan absensi. Silakan coba lagi.",
+  };
+}
 
 export async function POST(request: Request) {
   const originError = rejectCrossOrigin(request);
@@ -35,7 +112,9 @@ export async function POST(request: Request) {
     return validationError(parsed.error);
   }
 
-  const { classId, pertemuan, tanggal, entries } = parsed.data;
+  const { classId, pertemuan, entries } = parsed.data;
+
+  const tanggal = jakartaDayStart(parsed.data.tanggal);
 
   const classSection = await prisma.classSection.findFirst({
     where: { id: classId, lecturerId: auth.user.lecturerId },
@@ -69,52 +148,40 @@ export async function POST(request: Request) {
   const studentIds = entries.map((entry) => entry.studentId);
 
   try {
-    await prisma.$transaction(async (tx) => {
-      // Bersihkan baris lama yang belum memiliki nomor pertemuan agar
-      // tidak bentrok dengan unique constraint tanggal.
-      await tx.attendance.deleteMany({
-        where: {
-          classId,
-          studentId: { in: studentIds },
-          pertemuan: null,
-          tanggal,
-        },
-      });
-
-      for (const entry of entries) {
-        await tx.attendance.upsert({
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.attendance.deleteMany({
           where: {
-            classId_studentId_pertemuan: {
-              classId,
-              studentId: entry.studentId,
-              pertemuan,
-            },
-          },
-          update: {
+            classId,
+            studentId: { in: studentIds },
+            pertemuan: null,
             tanggal,
-            status: entry.status,
-            catatan: entry.catatan?.trim() || null,
           },
-          create: {
+        });
+
+        await tx.attendance.deleteMany({
+          where: { classId, pertemuan, studentId: { in: studentIds } },
+        });
+
+        await tx.attendance.createMany({
+          data: entries.map((entry) => ({
             classId,
             studentId: entry.studentId,
             pertemuan,
             tanggal,
             status: entry.status,
             catatan: entry.catatan?.trim() || null,
-          },
+          })),
         });
-      }
-    });
+      },
+      { timeout: ATTENDANCE_TX_TIMEOUT_MS, maxWait: ATTENDANCE_TX_MAX_WAIT_MS },
+    );
   } catch (error) {
-    if (prismaErrorCode(error) === "P2002") {
-      return jsonError(
-        "Tanggal ini sudah dipakai pada pertemuan lain. Pilih tanggal berbeda atau perbarui pertemuan tersebut.",
-        409,
-      );
-    }
+    const failure = saveFailure(error);
 
-    throw error;
+    console.error("Gagal menyimpan absensi:", error);
+
+    return jsonError(failure.message, failure.status);
   }
 
   await recordAuditEvent({
@@ -130,6 +197,10 @@ export async function POST(request: Request) {
     },
     request,
   });
+
+  revalidateDosenData();
+  revalidateMahasiswaData();
+  revalidateOrtuData();
 
   return jsonOk({ classId, pertemuan, saved: entries.length });
 }

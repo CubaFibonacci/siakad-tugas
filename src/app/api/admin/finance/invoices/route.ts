@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
 import { getFinanceInvoices } from "@/lib/data/admin";
+import { revalidateAdminData, revalidateMahasiswaData, revalidateOrtuData } from "@/lib/revalidate";
 import { createInvoiceSchema } from "@/lib/validation/finance";
 
 export async function GET() {
@@ -44,11 +45,18 @@ export async function POST(request: Request) {
 
   const student = await prisma.student.findUnique({
     where: { id: data.studentId },
-    select: { id: true },
+    select: { id: true, fundingType: true },
   });
 
   if (!student) {
     return jsonError("Mahasiswa tidak ditemukan.", 404);
+  }
+
+  if (student.fundingType === "BEASISWA") {
+    return jsonError(
+      "Mahasiswa penerima beasiswa tidak dapat ditagihkan. Ubah status pembiayaan menjadi Mandiri terlebih dahulu.",
+      409,
+    );
   }
 
   const invoice = await prisma.financeInvoice.create({
@@ -76,6 +84,10 @@ export async function POST(request: Request) {
     },
     request,
   });
+
+  revalidateAdminData();
+  revalidateMahasiswaData();
+  revalidateOrtuData();
 
   return jsonOk({ id: invoice.id }, 201);
 }

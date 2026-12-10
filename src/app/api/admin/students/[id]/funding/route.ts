@@ -1,5 +1,6 @@
 import { recordAuditEvent } from "@/lib/audit/log";
 import { requireApiRole } from "@/lib/auth/api";
+import { settleScholarshipInvoices } from "@/lib/data/finance";
 import { prisma } from "@/lib/prisma";
 import {
   readJsonBody,
@@ -7,6 +8,7 @@ import {
   validationError,
 } from "@/lib/api/request";
 import { jsonError, jsonOk } from "@/lib/api/response";
+import { revalidateAdminData, revalidateMahasiswaData, revalidateOrtuData } from "@/lib/revalidate";
 import { updateStudentFundingSchema } from "@/lib/validation/admin";
 
 export async function PATCH(
@@ -43,9 +45,17 @@ export async function PATCH(
     return jsonError("Mahasiswa tidak ditemukan.", 404);
   }
 
-  await prisma.student.update({
-    where: { id },
-    data: { fundingType: parsed.data.fundingType },
+  const settledInvoices = await prisma.$transaction(async (tx) => {
+    await tx.student.update({
+      where: { id },
+      data: { fundingType: parsed.data.fundingType },
+    });
+
+    if (parsed.data.fundingType !== "BEASISWA") {
+      return 0;
+    }
+
+    return settleScholarshipInvoices(tx, id);
   });
 
   await recordAuditEvent({
@@ -58,9 +68,18 @@ export async function PATCH(
       nama: student.nama,
       previousFundingType: student.fundingType,
       fundingType: parsed.data.fundingType,
+      settledInvoices,
     },
     request,
   });
 
-  return jsonOk({ id, fundingType: parsed.data.fundingType });
+  revalidateAdminData();
+  revalidateMahasiswaData();
+  revalidateOrtuData();
+
+  return jsonOk({
+    id,
+    fundingType: parsed.data.fundingType,
+    settledInvoices,
+  });
 }

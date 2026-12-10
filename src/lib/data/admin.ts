@@ -19,6 +19,7 @@ import {
   auditActionLabel,
 } from "@/lib/audit/actions";
 import { calculateGradeMetrics } from "@/lib/academic";
+import { withWaiverNote } from "@/lib/data/finance";
 import { prisma } from "@/lib/prisma";
 
 const MUTATION_ACTIONS = AUDIT_ACTIONS.filter(
@@ -32,6 +33,7 @@ export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
     select: {
       id: true,
       email: true,
+      phone: true,
       role: true,
       isActive: true,
       createdAt: true,
@@ -83,6 +85,7 @@ export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
   return users.map((user) => ({
     id: user.id,
     email: user.email,
+    phone: user.phone,
     role: user.role,
     isActive: user.isActive,
     createdAt: user.createdAt.toISOString(),
@@ -194,27 +197,33 @@ export async function getFinanceInvoices(): Promise<FinanceInvoiceRow[]> {
       catatan: true,
       createdAt: true,
       updatedAt: true,
-      student: { select: { nim: true, nama: true } },
+      student: { select: { nim: true, nama: true, fundingType: true } },
       _count: { select: { payments: true } },
     },
   });
 
-  return invoices.map((invoice) => ({
-    id: invoice.id,
-    studentId: invoice.studentId,
-    studentNim: invoice.student.nim,
-    studentNama: invoice.student.nama,
-    jenis: invoice.jenis,
-    periode: invoice.periode,
-    jumlah: invoice.jumlah,
-    jatuhTempo: invoice.jatuhTempo.toISOString(),
-    status: invoice.status,
-    jumlahDibayar: invoice.jumlahDibayar,
-    catatan: invoice.catatan,
-    paymentCount: invoice._count.payments,
-    createdAt: invoice.createdAt.toISOString(),
-    updatedAt: invoice.updatedAt.toISOString(),
-  }));
+  return invoices.map((invoice) => {
+    const isScholarship = invoice.student.fundingType === "BEASISWA";
+
+    return {
+      id: invoice.id,
+      studentId: invoice.studentId,
+      studentNim: invoice.student.nim,
+      studentNama: invoice.student.nama,
+      jenis: invoice.jenis,
+      periode: invoice.periode,
+      jumlah: invoice.jumlah,
+      jatuhTempo: invoice.jatuhTempo.toISOString(),
+      status: isScholarship ? "PAID" : invoice.status,
+      jumlahDibayar: isScholarship ? invoice.jumlah : invoice.jumlahDibayar,
+      catatan: isScholarship
+        ? withWaiverNote(invoice.catatan)
+        : invoice.catatan,
+      paymentCount: invoice._count.payments,
+      createdAt: invoice.createdAt.toISOString(),
+      updatedAt: invoice.updatedAt.toISOString(),
+    };
+  });
 }
 
 const academicEventSelect = {

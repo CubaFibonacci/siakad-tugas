@@ -7,10 +7,6 @@ export type ToastPayload = {
   variant?: ToastVariant;
 };
 
-/**
- * Mengirim toast global dari kode client. Aman dipanggil saat SSR karena
- * langsung berhenti bila `window` tidak tersedia.
- */
 export function pushToast(payload: ToastPayload): void {
   if (typeof window === "undefined") {
     return;
