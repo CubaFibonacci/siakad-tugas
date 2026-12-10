@@ -137,6 +137,7 @@ export async function POST(request: Request) {
                 ? (data.identifierType ?? "NIDN")
                 : null,
               identifierNumber,
+              employmentStatus: data.employmentStatus ?? "TETAP",
               nama: data.nama,
             },
           });
@@ -151,6 +152,7 @@ export async function POST(request: Request) {
               nama: data.nama,
               prodi: data.prodi,
               semester: data.semester,
+              fundingType: data.fundingType ?? "MANDIRI",
             },
             select: { id: true },
           });

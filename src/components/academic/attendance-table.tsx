@@ -26,6 +26,7 @@ export function AttendanceTable({ rows }: { rows: StudentAttendanceRow[] }) {
       <thead>
         <tr>
           <Th>Tanggal</Th>
+          <Th>Pertemuan</Th>
           <Th>Mata kuliah</Th>
           <Th>Kelas</Th>
           <Th>Status</Th>
@@ -35,7 +36,7 @@ export function AttendanceTable({ rows }: { rows: StudentAttendanceRow[] }) {
       </thead>
       <tbody>
         {rows.length === 0 ? (
-          <TableEmpty colSpan={6}>
+          <TableEmpty colSpan={7}>
             Belum ada riwayat absensi pada semester ini.
           </TableEmpty>
         ) : (
@@ -43,6 +44,9 @@ export function AttendanceTable({ rows }: { rows: StudentAttendanceRow[] }) {
             <tr key={row.id} className="hover:bg-cream/60">
               <Td className="text-xs whitespace-nowrap">
                 {formatDate(row.tanggal)}
+              </Td>
+              <Td className="text-xs font-bold whitespace-nowrap">
+                {row.pertemuan ? `Pertemuan ${row.pertemuan}` : "—"}
               </Td>
               <Td>
                 <p className="text-sm font-bold">{row.courseNama}</p>

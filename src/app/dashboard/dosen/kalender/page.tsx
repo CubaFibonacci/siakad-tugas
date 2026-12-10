@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { CalendarDays } from "lucide-react";
 
-import { AcademicEventsList } from "@/components/academic/academic-events-list";
+import { AdminCalendarManager } from "@/components/admin/admin-calendar-manager";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
-import { getAcademicEvents } from "@/lib/data/admin";
+import { getAcademicEventsForLecturer } from "@/lib/data/admin";
 
 export const metadata: Metadata = {
   title: "Event & Kalender Akademik",
@@ -14,15 +15,31 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function DosenCalendarPage() {
-  await requireRole("DOSEN");
-  const events = await getAcademicEvents();
+  const user = await requireRole("DOSEN");
+
+  if (!user.lecturerId) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Dosen · Kalender"
+          title="Profil dosen tidak ditemukan."
+          description="Akun ini belum memiliki profil Lecturer."
+        />
+        <Alert variant="error">
+          Hubungi Admin untuk melengkapi profil dosen sebelum mengelola agenda.
+        </Alert>
+      </div>
+    );
+  }
+
+  const events = await getAcademicEventsForLecturer(user.lecturerId);
 
   return (
     <div className="space-y-7">
       <PageHeader
         eyebrow="Dosen · Kalender"
         title="Event & kalender akademik."
-        description="Masa KRS, jadwal UTS/UAS, libur, dan agenda kampus yang dikelola Admin."
+        description="Pantau agenda kampus dan kelola agenda pribadi atau jadwal kelas Anda. Event global hanya dapat diubah Admin."
         action={
           <Badge variant="purple">
             <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
@@ -30,7 +47,7 @@ export default async function DosenCalendarPage() {
           </Badge>
         }
       />
-      <AcademicEventsList events={events} />
+      <AdminCalendarManager events={events} mode="dosen" />
     </div>
   );
 }

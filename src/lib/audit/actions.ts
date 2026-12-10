@@ -14,6 +14,8 @@ export const AUDIT_ACTIONS = [
   "BEHAVIOR_UPDATE",
   "BEHAVIOR_DELETE",
   "ASSIGNMENT_CREATE",
+  "ATTENDANCE_SAVE",
+  "STUDENT_FUNDING_UPDATE",
   "FINANCE_INVOICE_CREATE",
   "FINANCE_INVOICE_UPDATE",
   "FINANCE_INVOICE_DELETE",
@@ -21,6 +23,12 @@ export const AUDIT_ACTIONS = [
   "ACADEMIC_EVENT_CREATE",
   "ACADEMIC_EVENT_UPDATE",
   "ACADEMIC_EVENT_DELETE",
+  "COURSE_CREATE",
+  "COURSE_UPDATE",
+  "COURSE_DELETE",
+  "CLASS_CREATE",
+  "CLASS_UPDATE",
+  "CLASS_DELETE",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -41,6 +49,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   BEHAVIOR_UPDATE: "Ubah perilaku",
   BEHAVIOR_DELETE: "Hapus perilaku",
   ASSIGNMENT_CREATE: "Buat tugas",
+  ATTENDANCE_SAVE: "Simpan absensi",
+  STUDENT_FUNDING_UPDATE: "Ubah pembiayaan mahasiswa",
   FINANCE_INVOICE_CREATE: "Buat tagihan",
   FINANCE_INVOICE_UPDATE: "Ubah tagihan",
   FINANCE_INVOICE_DELETE: "Hapus tagihan",
@@ -48,6 +58,12 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   ACADEMIC_EVENT_CREATE: "Tambah event akademik",
   ACADEMIC_EVENT_UPDATE: "Ubah event akademik",
   ACADEMIC_EVENT_DELETE: "Hapus event akademik",
+  COURSE_CREATE: "Tambah mata kuliah",
+  COURSE_UPDATE: "Ubah mata kuliah",
+  COURSE_DELETE: "Hapus mata kuliah",
+  CLASS_CREATE: "Tambah kelas",
+  CLASS_UPDATE: "Ubah kelas",
+  CLASS_DELETE: "Hapus kelas",
 };
 
 export const AUDIT_ACTION_BADGE: Record<
@@ -69,6 +85,8 @@ export const AUDIT_ACTION_BADGE: Record<
   BEHAVIOR_UPDATE: "white",
   BEHAVIOR_DELETE: "danger",
   ASSIGNMENT_CREATE: "purple",
+  ATTENDANCE_SAVE: "lime",
+  STUDENT_FUNDING_UPDATE: "white",
   FINANCE_INVOICE_CREATE: "purple",
   FINANCE_INVOICE_UPDATE: "white",
   FINANCE_INVOICE_DELETE: "danger",
@@ -76,6 +94,12 @@ export const AUDIT_ACTION_BADGE: Record<
   ACADEMIC_EVENT_CREATE: "purple",
   ACADEMIC_EVENT_UPDATE: "white",
   ACADEMIC_EVENT_DELETE: "danger",
+  COURSE_CREATE: "purple",
+  COURSE_UPDATE: "white",
+  COURSE_DELETE: "danger",
+  CLASS_CREATE: "lime",
+  CLASS_UPDATE: "white",
+  CLASS_DELETE: "danger",
 };
 
 export function isAuditAction(value: string): value is AuditAction {

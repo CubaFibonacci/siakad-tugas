@@ -14,7 +14,9 @@ import {
   History,
   LayoutDashboard,
   Link2,
+  MessageSquareText,
   NotebookPen,
+  School,
   ShieldCheck,
   UserRound,
   Wallet,
@@ -61,6 +63,11 @@ const NAV_ITEMS: Record<AppRole, NavItem[]> = {
       icon: BookOpen,
     },
     {
+      label: "Mata Kuliah & Kelas",
+      href: "/dashboard/admin/mata-kuliah",
+      icon: School,
+    },
+    {
       label: "Kelola Nilai",
       href: "/dashboard/admin/nilai",
       icon: ClipboardList,
@@ -69,6 +76,11 @@ const NAV_ITEMS: Record<AppRole, NavItem[]> = {
       label: "Kelola Keuangan",
       href: "/dashboard/admin/keuangan",
       icon: Wallet,
+    },
+    {
+      label: "Pembiayaan Mahasiswa",
+      href: "/dashboard/admin/pembiayaan",
+      icon: GraduationCap,
     },
     {
       label: "Event & Kalender Akademik",
@@ -86,9 +98,19 @@ const NAV_ITEMS: Record<AppRole, NavItem[]> = {
     { label: "Jadwal Mengajar", href: "/dashboard/dosen/jadwal", icon: Clock },
     { label: "Daftar Kelas", href: "/dashboard/dosen/kelas", icon: BookOpen },
     {
-      label: "Nilai & Penilaian",
+      label: "Absensi Kelas",
+      href: "/dashboard/dosen/absensi",
+      icon: CheckCircle2,
+    },
+    {
+      label: "Input Nilai",
       href: "/dashboard/dosen/nilai",
       icon: ClipboardList,
+    },
+    {
+      label: "Catatan Perilaku",
+      href: "/dashboard/dosen/perilaku",
+      icon: MessageSquareText,
     },
     { label: "Tugas", href: "/dashboard/dosen/tugas", icon: NotebookPen },
     {

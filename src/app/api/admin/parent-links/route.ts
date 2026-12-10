@@ -41,16 +41,25 @@ export async function POST(request: Request) {
     return validationError(parsed.error);
   }
 
-  const { parentId, studentId } = parsed.data;
+  const { parentId, studentId, parentName, studentName, confirmRelation } =
+    parsed.data;
 
   const [parent, student] = await Promise.all([
     prisma.parent.findUnique({
       where: { id: parentId },
-      select: { id: true },
+      select: {
+        id: true,
+        nama: true,
+        user: { select: { role: true, isActive: true } },
+      },
     }),
     prisma.student.findUnique({
       where: { id: studentId },
-      select: { id: true },
+      select: {
+        id: true,
+        nama: true,
+        user: { select: { role: true, isActive: true } },
+      },
     }),
   ]);
 
@@ -59,6 +68,50 @@ export async function POST(request: Request) {
   }
   if (!student) {
     return jsonError("Mahasiswa tidak ditemukan.", 404);
+  }
+
+  if (parent.user.role !== "ORTU" || student.user.role !== "MAHASISWA") {
+    return jsonError(
+      "Relasi tidak valid: akun orang tua dan mahasiswa tidak sesuai perannya.",
+      400,
+    );
+  }
+
+  if (!parent.user.isActive || !student.user.isActive) {
+    return jsonError(
+      "Relasi tidak dapat dibuat karena salah satu akun sedang nonaktif.",
+      409,
+    );
+  }
+
+  if (confirmRelation === false) {
+    return jsonError(
+      "Konfirmasi relasi orang tua dan mahasiswa wajib dicentang.",
+      400,
+    );
+  }
+
+  const normalizeName = (value: string) =>
+    value.trim().toLowerCase().replace(/\s+/g, " ");
+
+  if (
+    parentName &&
+    normalizeName(parentName) !== normalizeName(parent.nama)
+  ) {
+    return jsonError(
+      "Nama orang tua tidak cocok dengan data yang dipilih. Muat ulang halaman lalu coba lagi.",
+      409,
+    );
+  }
+
+  if (
+    studentName &&
+    normalizeName(studentName) !== normalizeName(student.nama)
+  ) {
+    return jsonError(
+      "Nama mahasiswa tidak cocok dengan data yang dipilih. Muat ulang halaman lalu coba lagi.",
+      409,
+    );
   }
 
   try {

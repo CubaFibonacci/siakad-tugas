@@ -1,21 +1,19 @@
 import type { Metadata } from "next";
-import { ClipboardList, NotebookPen } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 
-import { DosenBehaviorManager } from "@/components/dosen/dosen-behavior-manager";
 import { DosenGradeManager } from "@/components/dosen/dosen-grade-manager";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
 import {
-  getBehaviorForLecturer,
   getGradesForLecturer,
   getStudentsForDosen,
 } from "@/lib/data/academic";
 import { getClassOptionsForLecturer } from "@/lib/data/learning";
 
 export const metadata: Metadata = {
-  title: "Nilai & Penilaian",
+  title: "Input Nilai",
 };
 
 export const instant = false;
@@ -38,10 +36,9 @@ export default async function DosenGradesPage() {
     );
   }
 
-  const [grades, classes, behavior, students] = await Promise.all([
+  const [grades, classes, students] = await Promise.all([
     getGradesForLecturer(user.lecturerId),
     getClassOptionsForLecturer(user.lecturerId),
-    getBehaviorForLecturer(user.lecturerId),
     getStudentsForDosen(user.lecturerId),
   ]);
 
@@ -88,23 +85,6 @@ export default async function DosenGradesPage() {
           students={studentOptions}
           classes={classes}
         />
-      </section>
-
-      <section aria-labelledby="dosen-behavior-heading" className="space-y-4">
-        <div>
-          <h2
-            id="dosen-behavior-heading"
-            className="flex items-center gap-2 font-display text-2xl leading-tight"
-          >
-            <NotebookPen className="h-5 w-5" aria-hidden="true" />
-            Catatan perilaku &amp; sikap
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-ink/55">
-            Catatan perilaku kini terintegrasi di halaman ini. Mahasiswa harus
-            terdaftar pada salah satu kelas yang Anda ampu.
-          </p>
-        </div>
-        <DosenBehaviorManager logs={behavior} students={studentOptions} />
       </section>
     </div>
   );

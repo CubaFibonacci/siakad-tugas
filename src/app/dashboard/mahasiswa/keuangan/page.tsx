@@ -80,7 +80,7 @@ export default async function MahasiswaFinancePage({
         />
       </section>
 
-      <FinanceInvoices invoices={invoices} />
+      <FinanceInvoices invoices={invoices} canPay />
     </div>
   );
 }

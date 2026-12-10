@@ -19,6 +19,9 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatusValue, string> = {
   PAID: "Lunas",
 };
 
+export const SCHOLARSHIP_WAIVER_NOTE =
+  "Dibebaskan otomatis karena mahasiswa penerima beasiswa.";
+
 export const PAYMENT_METHOD_LABELS = {
   CASH: "Tunai",
   TRANSFER: "Transfer",

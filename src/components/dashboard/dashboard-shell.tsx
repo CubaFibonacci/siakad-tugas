@@ -15,6 +15,7 @@ import {
 import { Logo } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
+import { ToastViewport } from "@/components/ui/toast";
 import type { SessionUser } from "@/lib/auth/session";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
@@ -375,6 +376,7 @@ export function DashboardShell({
           </footer>
         </div>
       </div>
+      <ToastViewport />
     </div>
   );
 }

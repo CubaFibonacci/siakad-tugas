@@ -105,10 +105,37 @@ export async function POST(request: Request) {
     });
 
     if (!enrollment) {
-      return jsonError(
-        "Anda tidak mengampu mahasiswa ini pada kelas mana pun.",
-        403,
-      );
+      // Data lama bisa belum memiliki kelas/enrollment. Bila dosen belum punya
+      // kelas sama sekali, izinkan mahasiswa yang sudah punya riwayat nilai atau
+      // catatan dengan dosen ini. Mahasiswa dosen lain tetap ditolak.
+      const classCount = await prisma.classSection.count({
+        where: { lecturerId: auth.user.lecturerId },
+      });
+
+      const legacyStudent =
+        classCount === 0
+          ? await prisma.student.findFirst({
+              where: {
+                id: data.studentId,
+                OR: [
+                  { grades: { some: { lecturerId: auth.user.lecturerId } } },
+                  {
+                    behaviorLogs: {
+                      some: { lecturerId: auth.user.lecturerId },
+                    },
+                  },
+                ],
+              },
+              select: { id: true },
+            })
+          : null;
+
+      if (!legacyStudent) {
+        return jsonError(
+          "Anda tidak mengampu mahasiswa ini pada kelas mana pun.",
+          403,
+        );
+      }
     }
 
     academic = {

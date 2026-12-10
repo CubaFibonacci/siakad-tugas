@@ -4,7 +4,7 @@ import { CalendarDays } from "lucide-react";
 import { AcademicEventsList } from "@/components/academic/academic-events-list";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
-import { getAcademicEvents } from "@/lib/data/admin";
+import { getGlobalAcademicEvents } from "@/lib/data/admin";
 import { requireRole } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const instant = false;
 
 export default async function MahasiswaCalendarPage() {
   await requireRole("MAHASISWA");
-  const events = await getAcademicEvents();
+  const events = await getGlobalAcademicEvents();
 
   return (
     <div className="space-y-7">

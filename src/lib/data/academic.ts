@@ -148,6 +148,7 @@ export async function getLecturerOptions(): Promise<LecturerOption[]> {
       nama: true,
       identifierType: true,
       identifierNumber: true,
+      employmentStatus: true,
     },
   });
 }
@@ -176,8 +177,38 @@ export async function getBehaviorForLecturer(
   return logs.map(mapBehavior);
 }
 
-export async function getStudentPickerOptions(): Promise<StudentOption[]> {
+export async function getStudentOptionsForLecturer(
+  lecturerId: string,
+): Promise<StudentOption[]> {
+  const enrolledStudents = await prisma.student.findMany({
+    where: {
+      enrollments: {
+        some: { classSection: { lecturerId } },
+      },
+    },
+    orderBy: { nama: "asc" },
+    select: {
+      id: true,
+      nim: true,
+      nama: true,
+      prodi: true,
+      semester: true,
+    },
+  });
+
+  if (enrolledStudents.length > 0) {
+    return enrolledStudents;
+  }
+
+  // Data lama: kelas/enrollment belum tersedia. Tetap batasi pilihan ke
+  // mahasiswa yang memiliki riwayat nilai atau catatan dengan dosen ini.
   return prisma.student.findMany({
+    where: {
+      OR: [
+        { grades: { some: { lecturerId } } },
+        { behaviorLogs: { some: { lecturerId } } },
+      ],
+    },
     orderBy: { nama: "asc" },
     select: {
       id: true,
@@ -196,9 +227,15 @@ export async function getStudentsForDosen(
     prisma.student.findMany({
       where: lecturerId
         ? {
-            enrollments: {
-              some: { classSection: { lecturerId } },
-            },
+            OR: [
+              {
+                enrollments: {
+                  some: { classSection: { lecturerId } },
+                },
+              },
+              { grades: { some: { lecturerId } } },
+              { behaviorLogs: { some: { lecturerId } } },
+            ],
           }
         : undefined,
       orderBy: { nama: "asc" },

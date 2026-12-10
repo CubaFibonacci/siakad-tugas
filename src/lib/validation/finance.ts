@@ -75,3 +75,14 @@ export const createPaymentSchema = z
     tanggalBayar: dateSchema.optional(),
   })
   .strict();
+
+export const studentPaymentSchema = z
+  .object({
+    jumlah: jumlahSchema,
+    metode: z
+      .enum(["TRANSFER", "VIRTUAL_ACCOUNT", "OTHER"], {
+        message: "Metode pembayaran tidak valid.",
+      })
+      .optional(),
+  })
+  .strict();

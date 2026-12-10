@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
 import {
   getBehaviorForLecturer,
-  getStudentPickerOptions,
+  getStudentOptionsForLecturer,
 } from "@/lib/data/academic";
 
 export const metadata: Metadata = {
@@ -37,7 +37,7 @@ export default async function DosenBehaviorPage() {
 
   const [logs, students] = await Promise.all([
     getBehaviorForLecturer(user.lecturerId),
-    getStudentPickerOptions(),
+    getStudentOptionsForLecturer(user.lecturerId),
   ]);
 
   return (
@@ -45,7 +45,7 @@ export default async function DosenBehaviorPage() {
       <PageHeader
         eyebrow="Dosen · Perilaku"
         title="Catatan perilaku mahasiswa."
-        description="Catat perilaku positif, pelanggaran, atau catatan umum. Mahasiswa dan orang tua yang terverifikasi dapat membaca catatan ini."
+        description="Catat perilaku positif, pelanggaran, atau catatan umum untuk mahasiswa di kelas yang Anda ampu. Mahasiswa dan orang tua yang terverifikasi dapat membaca catatan ini."
         action={
           <Badge variant="lime">
             <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />

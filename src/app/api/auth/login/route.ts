@@ -21,13 +21,42 @@ import {
 } from "@/lib/auth/session-store";
 import { recordAuditEvent } from "@/lib/audit/log";
 import { jsonError } from "@/lib/api/response";
+import { normalizePhone } from "@/lib/phone";
 import { prisma } from "@/lib/prisma";
 import { hashClientIp } from "@/lib/security/request-meta";
 
-const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(1).max(200),
-});
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email()
+  .max(254);
+
+const loginSchema = z
+  .object({
+    email: emailSchema.optional(),
+    phone: z.string().trim().min(8).max(24).optional(),
+    password: z.string().min(1).max(200),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (!value.email && !value.phone) {
+      context.addIssue({
+        code: "custom",
+        message: "Email atau nomor HP wajib diisi.",
+        path: ["email"],
+      });
+      return;
+    }
+
+    if (value.phone && !normalizePhone(value.phone)) {
+      context.addIssue({
+        code: "custom",
+        message: "Format nomor HP tidak valid.",
+        path: ["phone"],
+      });
+    }
+  });
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
@@ -43,16 +72,26 @@ export async function POST(request: Request) {
 
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
-    return jsonError("Email atau password tidak valid.", 400);
+    return jsonError("Email/nomor HP atau password tidak valid.", 400);
   }
 
   const { email, password } = parsed.data;
+  const usingPhone = !email && Boolean(parsed.data.phone);
+  const normalizedPhone = parsed.data.phone
+    ? normalizePhone(parsed.data.phone)
+    : null;
+
+  if (usingPhone && !normalizedPhone) {
+    return jsonError("Format nomor HP tidak valid.", 400);
+  }
+
+  const rateLimitKey = usingPhone ? `phone:${normalizedPhone}` : email!;
   const ipHash = hashClientIp(request);
 
-  let verifiedUser: { id: string; role: AppRole } | null = null;
+  let verifiedUser: { id: string; email: string; role: AppRole } | null = null;
 
   try {
-    const rateLimit = await checkLoginRateLimit(email, ipHash);
+    const rateLimit = await checkLoginRateLimit(rateLimitKey, ipHash);
     if (!rateLimit.allowed) {
       const minutes = Math.max(1, Math.ceil(rateLimit.retryAfterSeconds / 60));
       return jsonError(
@@ -62,10 +101,49 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true, role: true, passwordHash: true, isActive: true },
-    });
+    let user:
+      | {
+          id: string;
+          email: string;
+          role: AppRole;
+          passwordHash: string;
+          isActive: boolean;
+        }
+      | null = null;
+
+    if (usingPhone && normalizedPhone) {
+      const candidates = await prisma.parent.findMany({
+        where: { user: { isActive: true } },
+        select: { userId: true, noHp: true },
+      });
+      const match = candidates.find(
+        (candidate) => normalizePhone(candidate.noHp) === normalizedPhone,
+      );
+
+      if (match) {
+        user = await prisma.user.findUnique({
+          where: { id: match.userId },
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            passwordHash: true,
+            isActive: true,
+          },
+        });
+      }
+    } else if (email) {
+      user = await prisma.user.findUnique({
+        where: { email },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          passwordHash: true,
+          isActive: true,
+        },
+      });
+    }
 
     const passwordValid = await verifyPassword(
       password,
@@ -73,24 +151,36 @@ export async function POST(request: Request) {
     );
 
     if (!user || !passwordValid || !isAppRole(user.role) || !user.isActive) {
-      await recordLoginFailure(email, ipHash);
+      await recordLoginFailure(rateLimitKey, ipHash);
       await recordAuditEvent({
         action: "AUTH_LOGIN_FAILED",
         actor:
           user && isAppRole(user.role)
-            ? { id: user.id, email, role: user.role }
+            ? { id: user.id, email: user.email, role: user.role }
             : null,
-        actorEmail: email,
+        actorEmail: user?.email ?? rateLimitKey,
         entityType: "auth",
         entityId: user?.id ?? null,
-        metadata: { reason: "INVALID_CREDENTIALS" },
+        metadata: {
+          reason: "INVALID_CREDENTIALS",
+          method: usingPhone ? "PHONE" : "EMAIL",
+        },
         request,
       });
 
-      return jsonError("Email atau password salah.", 401);
+      return jsonError(
+        usingPhone
+          ? "Nomor HP atau password salah."
+          : "Email atau password salah.",
+        401,
+      );
     }
 
-    verifiedUser = { id: user.id, role: user.role };
+    verifiedUser = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    };
   } catch (error) {
     console.error("Login gagal: kesalahan basis data.", error);
     return jsonError("Layanan autentikasi sedang tidak tersedia.", 500);
@@ -106,15 +196,22 @@ export async function POST(request: Request) {
       sessionId: session.id,
     });
 
-    await clearEmailLoginFailures(email).catch((error: unknown) => {
+    await clearEmailLoginFailures(rateLimitKey).catch((error: unknown) => {
       console.error("Gagal membersihkan kuota login:", error);
     });
     await recordAuditEvent({
       action: "AUTH_LOGIN_SUCCESS",
-      actor: { id: verifiedUser.id, email, role: verifiedUser.role },
+      actor: {
+        id: verifiedUser.id,
+        email: verifiedUser.email,
+        role: verifiedUser.role,
+      },
       entityType: "auth",
       entityId: verifiedUser.id,
-      metadata: { role: verifiedUser.role },
+      metadata: {
+        role: verifiedUser.role,
+        method: usingPhone ? "PHONE" : "EMAIL",
+      },
       request,
     });
 

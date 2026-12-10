@@ -8,25 +8,16 @@ import type {
   ClassScheduleRow,
   ClassStudentRow,
   ImportantNotification,
+  LecturerAttendanceData,
   LecturerClassOption,
   StudentAttendanceRow,
+  StudentFundingTypeValue,
   StudentInvoiceRow,
 } from "@/lib/dto";
+import { SCHOLARSHIP_WAIVER_NOTE } from "@/lib/finance";
 import { prisma } from "@/lib/prisma";
 
-const DAY_LABELS = [
-  "Minggu",
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-] as const;
-
-export function dayLabel(day: number): string {
-  return DAY_LABELS[day] ?? `Hari ${day}`;
-}
+export { dayLabel } from "@/lib/schedule";
 
 type ClassQueryRow = {
   id: string;
@@ -461,6 +452,7 @@ export async function getAttendanceForStudent(
     orderBy: { tanggal: "desc" },
     select: {
       id: true,
+      pertemuan: true,
       tanggal: true,
       status: true,
       catatan: true,
@@ -482,11 +474,83 @@ export async function getAttendanceForStudent(
     courseKode: row.classSection.course.kode,
     courseNama: row.classSection.course.nama,
     semester: row.classSection.course.semester,
+    pertemuan: row.pertemuan,
     tanggal: row.tanggal.toISOString(),
     status: row.status,
     catatan: row.catatan,
     lecturerNama: row.classSection.lecturer.nama,
   }));
+}
+
+export const ATTENDANCE_MEETING_COUNT = 13;
+
+export async function getAttendanceGridForLecturer(
+  lecturerId: string,
+  classId: string,
+): Promise<LecturerAttendanceData | null> {
+  const classRow = await prisma.classSection.findFirst({
+    where: { id: classId, lecturerId },
+    select: {
+      ...classSelect,
+      enrollments: {
+        orderBy: { student: { nama: "asc" } },
+        select: {
+          student: {
+            select: { id: true, nim: true, nama: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!classRow) {
+    return null;
+  }
+
+  const attendances = await prisma.attendance.findMany({
+    where: { classId, pertemuan: { not: null } },
+    orderBy: [{ pertemuan: "asc" }, { studentId: "asc" }],
+    select: {
+      studentId: true,
+      pertemuan: true,
+      tanggal: true,
+      status: true,
+      catatan: true,
+    },
+  });
+
+  const meetingDates = new Map<number, Date>();
+  for (const attendance of attendances) {
+    if (attendance.pertemuan !== null && !meetingDates.has(attendance.pertemuan)) {
+      meetingDates.set(attendance.pertemuan, attendance.tanggal);
+    }
+  }
+
+  return {
+    classRow: mapClass(classRow),
+    meetings: Array.from({ length: ATTENDANCE_MEETING_COUNT }, (_, index) => {
+      const pertemuan = index + 1;
+      const tanggal = meetingDates.get(pertemuan);
+      return {
+        pertemuan,
+        tanggal: tanggal?.toISOString() ?? null,
+      };
+    }),
+    students: classRow.enrollments.map((enrollment) => enrollment.student),
+    records: attendances.flatMap((attendance) =>
+      attendance.pertemuan === null
+        ? []
+        : [
+            {
+              studentId: attendance.studentId,
+              pertemuan: attendance.pertemuan,
+              tanggal: attendance.tanggal.toISOString(),
+              status: attendance.status,
+              catatan: attendance.catatan,
+            },
+          ],
+    ),
+  };
 }
 
 export async function getAssignmentsForStudent(
@@ -653,6 +717,50 @@ export async function getInvoicesForStudent(
       tanggalBayar: payment.tanggalBayar.toISOString(),
     })),
   }));
+}
+
+export type StudentFinanceOverview = {
+  fundingType: StudentFundingTypeValue;
+  invoices: StudentInvoiceRow[];
+};
+
+/**
+ * Data keuangan kanonik untuk halaman Mahasiswa dan Orang Tua.
+ *
+ * Flag beasiswa dibaca langsung dari tabel Student. Bila masih ada tagihan
+ * lama yang belum terselesaikan, tampilan dinormalisasi menjadi lunas agar
+ * sisa tagihan selalu Rp0 selama status beasiswa aktif.
+ */
+export async function getStudentFinanceOverview(
+  studentId: string,
+): Promise<StudentFinanceOverview> {
+  const [student, invoices] = await Promise.all([
+    prisma.student.findUnique({
+      where: { id: studentId },
+      select: { fundingType: true },
+    }),
+    getInvoicesForStudent(studentId),
+  ]);
+
+  const fundingType = student?.fundingType ?? "MANDIRI";
+
+  if (fundingType !== "BEASISWA") {
+    return { fundingType, invoices };
+  }
+
+  return {
+    fundingType,
+    invoices: invoices.map((invoice) => ({
+      ...invoice,
+      status: "PAID" as const,
+      jumlahDibayar: invoice.jumlah,
+      catatan: invoice.catatan?.includes(SCHOLARSHIP_WAIVER_NOTE)
+        ? invoice.catatan
+        : [invoice.catatan, SCHOLARSHIP_WAIVER_NOTE]
+            .filter(Boolean)
+            .join("\n"),
+    })),
+  };
 }
 
 export async function getImportantNotifications(

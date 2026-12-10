@@ -5,7 +5,7 @@ import { AcademicEventsList } from "@/components/academic/academic-events-list";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
-import { getAcademicEvents } from "@/lib/data/admin";
+import { getGlobalAcademicEvents } from "@/lib/data/admin";
 
 export const metadata: Metadata = {
   title: "Event & Kalender Akademik",
@@ -15,7 +15,7 @@ export const instant = false;
 
 export default async function OrtuCalendarPage() {
   await requireRole("ORTU");
-  const events = await getAcademicEvents();
+  const events = await getGlobalAcademicEvents();
 
   return (
     <div className="space-y-7">

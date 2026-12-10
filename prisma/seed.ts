@@ -3,10 +3,12 @@ import {
   AttendanceStatus,
   BehaviorCategory,
   InvoiceStatus,
+  LecturerEmploymentStatus,
   LecturerIdentifierType,
   PaymentMethod,
   PrismaClient,
   Role,
+  StudentFundingType,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
@@ -212,8 +214,8 @@ const courseCatalog = [
     semester: 4,
     kelas: "TI-4A",
     hari: 1,
-    mulai: "08:00",
-    selesai: "10:30",
+    mulai: "10:40",
+    selesai: "13:10",
     ruang: "Ruang 4.01",
     nilai1: 88,
     nilai2: 76,
@@ -241,7 +243,7 @@ const courseCatalog = [
     sks: 3,
     semester: 4,
     kelas: "TI-4A",
-    hari: 4,
+    hari: 5,
     mulai: "13:20",
     selesai: "15:50",
     ruang: "Lab Data",
@@ -257,8 +259,8 @@ const courseCatalog = [
     semester: 5,
     kelas: "TI-5A",
     hari: 2,
-    mulai: "08:00",
-    selesai: "11:30",
+    mulai: "13:20",
+    selesai: "16:50",
     ruang: "Ruang Project",
     nilai1: 90,
     nilai2: 80,
@@ -273,8 +275,8 @@ const courseCatalog = [
     semester: 5,
     kelas: "TI-5A",
     hari: 3,
-    mulai: "13:20",
-    selesai: "15:50",
+    mulai: "16:00",
+    selesai: "18:30",
     ruang: "Lab Mobile",
     nilai1: 86,
     nilai2: 76,
@@ -289,8 +291,8 @@ const courseCatalog = [
     semester: 5,
     kelas: "TI-5A",
     hari: 5,
-    mulai: "08:00",
-    selesai: "10:30",
+    mulai: "16:00",
+    selesai: "18:30",
     ruang: "Lab Cloud",
     nilai1: 88,
     nilai2: 74,
@@ -317,6 +319,41 @@ async function upsertUser(
     update: { passwordHash, role, isActive: true },
     create: { email, passwordHash, role, isActive: true },
   });
+}
+
+/**
+ * NIDN demo bisa saja sudah dipakai dosen lain pada database yang sudah berisi
+ * data. Gunakan NIDN yang tersimpan untuk akun seed bila ada, atau cari nomor
+ * bebas terdekat agar seeder tetap idempoten.
+ */
+async function seedLecturerIdentifier(
+  userId: string,
+  preferred: string,
+): Promise<string | null> {
+  const existing = await prisma.lecturer.findUnique({
+    where: { userId },
+    select: { identifierNumber: true },
+  });
+
+  if (existing?.identifierNumber) {
+    return existing.identifierNumber;
+  }
+
+  const base = preferred.replace(/\d{2}$/, "");
+
+  for (let index = 1; index <= 99; index += 1) {
+    const candidate = `${base}${String(index).padStart(2, "0")}`;
+    const taken = await prisma.lecturer.findUnique({
+      where: { identifierNumber: candidate },
+      select: { id: true },
+    });
+
+    if (!taken) {
+      return candidate;
+    }
+  }
+
+  return null;
 }
 
 async function upsertGrade(
@@ -419,17 +456,24 @@ async function main() {
     accounts.ortu.role,
   );
 
+  const lecturerIdentifierNumber = await seedLecturerIdentifier(
+    dosenUser.id,
+    "0512038701",
+  );
+
   const lecturer = await prisma.lecturer.upsert({
     where: { userId: dosenUser.id },
     update: {
       identifierType: LecturerIdentifierType.NIDN,
-      identifierNumber: "0512038701",
+      identifierNumber: lecturerIdentifierNumber,
+      employmentStatus: LecturerEmploymentStatus.TETAP,
       nama: "Dr. Rina Kusuma, M.Kom.",
     },
     create: {
       userId: dosenUser.id,
       identifierType: LecturerIdentifierType.NIDN,
-      identifierNumber: "0512038701",
+      identifierNumber: lecturerIdentifierNumber,
+      employmentStatus: LecturerEmploymentStatus.TETAP,
       nama: "Dr. Rina Kusuma, M.Kom.",
     },
   });
@@ -442,6 +486,7 @@ async function main() {
       nama: "Andi Pratama",
       prodi: "Teknik Informatika",
       semester: 5,
+      fundingType: StudentFundingType.BEASISWA,
     },
     create: {
       userId: mhs1User.id,
@@ -450,6 +495,7 @@ async function main() {
       nama: "Andi Pratama",
       prodi: "Teknik Informatika",
       semester: 5,
+      fundingType: StudentFundingType.BEASISWA,
     },
   });
 
@@ -461,6 +507,7 @@ async function main() {
       nama: "Siti Nurhaliza",
       prodi: "Sistem Informasi",
       semester: 5,
+      fundingType: StudentFundingType.MANDIRI,
     },
     create: {
       userId: mhs2User.id,
@@ -469,6 +516,7 @@ async function main() {
       nama: "Siti Nurhaliza",
       prodi: "Sistem Informasi",
       semester: 5,
+      fundingType: StudentFundingType.MANDIRI,
     },
   });
 
@@ -586,59 +634,74 @@ async function main() {
       }),
     ]);
 
-    const attendanceDates = [-28, -21, -14].map(daysFromNow);
+    // Bersihkan absensi legacy (tanpa pertemuan) agar data demo konsisten
+    // dengan skema 13 pertemuan terstruktur.
+    await prisma.attendance.deleteMany({
+      where: { classId: classSection.id, pertemuan: null },
+    });
+
     const attendancePlans = [
       {
         studentId: student1.id,
-        statuses: [
-          AttendanceStatus.HADIR,
-          AttendanceStatus.HADIR,
-          item.kode === "TIF503"
-            ? AttendanceStatus.ALFA
-            : AttendanceStatus.HADIR,
-        ],
-        catatan:
-          item.kode === "TIF503"
-            ? [
-                undefined,
-                undefined,
-                "Tidak hadir tanpa keterangan pada pertemuan cloud.",
-              ]
-            : [undefined, undefined, undefined],
+        statusFor: (meeting: number): AttendanceStatus => {
+          if (item.kode === "TIF503" && meeting === 5) {
+            return AttendanceStatus.ALFA;
+          }
+          if (meeting === 9) {
+            return AttendanceStatus.IZIN;
+          }
+          return AttendanceStatus.HADIR;
+        },
+        noteFor: (meeting: number): string | undefined => {
+          if (item.kode === "TIF503" && meeting === 5) {
+            return "Tidak hadir tanpa keterangan pada pertemuan cloud.";
+          }
+          if (meeting === 9) {
+            return "Izin mengikuti kegiatan himpunan.";
+          }
+          return undefined;
+        },
       },
       {
         studentId: student2.id,
-        statuses: [
-          AttendanceStatus.HADIR,
-          item.kode === "TIF303"
-            ? AttendanceStatus.ALFA
-            : AttendanceStatus.HADIR,
-          AttendanceStatus.SAKIT,
-        ],
-        catatan: [undefined, undefined, undefined],
+        statusFor: (meeting: number): AttendanceStatus => {
+          if (item.kode === "TIF303" && meeting === 3) {
+            return AttendanceStatus.ALFA;
+          }
+          if (meeting === 10) {
+            return AttendanceStatus.SAKIT;
+          }
+          return AttendanceStatus.HADIR;
+        },
+        noteFor: (meeting: number): string | undefined =>
+          meeting === 10 ? "Surat dokter terlampir." : undefined,
       },
-    ] as const;
+    ];
 
     for (const plan of attendancePlans) {
-      for (const [session, tanggal] of attendanceDates.entries()) {
+      for (let meeting = 1; meeting <= 13; meeting += 1) {
+        const tanggal = daysFromNow(-91 + meeting * 7);
+
         await prisma.attendance.upsert({
           where: {
-            classId_studentId_tanggal: {
+            classId_studentId_pertemuan: {
               classId: classSection.id,
               studentId: plan.studentId,
-              tanggal,
+              pertemuan: meeting,
             },
           },
           update: {
-            status: plan.statuses[session],
-            catatan: plan.catatan[session],
+            tanggal,
+            status: plan.statusFor(meeting),
+            catatan: plan.noteFor(meeting),
           },
           create: {
             classId: classSection.id,
             studentId: plan.studentId,
+            pertemuan: meeting,
             tanggal,
-            status: plan.statuses[session],
-            catatan: plan.catatan[session],
+            status: plan.statusFor(meeting),
+            catatan: plan.noteFor(meeting),
           },
         });
       }
@@ -909,6 +972,17 @@ async function main() {
       mulai: new Date("2026-12-24T00:00:00+07:00"),
       selesai: new Date("2027-01-01T23:59:59+07:00"),
       lokasi: null,
+    },
+    {
+      id: "seed-event-005",
+      lecturerId: lecturer.id,
+      judul: "Konsultasi bimbingan akademik",
+      deskripsi:
+        "Sesi konsultasi pribadi dosen untuk mahasiswa bimbingan. Agenda ini hanya dapat diubah oleh dosen terkait.",
+      tipe: AcademicEventType.EVENT,
+      mulai: new Date("2026-12-10T09:00:00+07:00"),
+      selesai: new Date("2026-12-10T11:00:00+07:00"),
+      lokasi: "Ruang Dosen 2B",
     },
   ];
 

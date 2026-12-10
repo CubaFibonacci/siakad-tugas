@@ -10,6 +10,7 @@ import {
   History,
   Link2,
   LockKeyhole,
+  School,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -64,6 +65,13 @@ const nextSteps = [
       "Atur masa KRS, UTS/UAS, libur, dan event kampus dalam satu kalender.",
     icon: CalendarDays,
     href: "/dashboard/admin/kalender",
+  },
+  {
+    title: "Mata kuliah & kelas",
+    description:
+      "Atur master mata kuliah, plotting dosen pengampu, jadwal, dan mahasiswa per kelas.",
+    icon: School,
+    href: "/dashboard/admin/mata-kuliah",
   },
   {
     title: "Kelola nilai",

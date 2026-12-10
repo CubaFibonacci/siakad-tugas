@@ -36,6 +36,14 @@ const identifierTypeSchema = z.enum(["NIDN", "NIDK"], {
   message: "Tipe identitas dosen tidak valid.",
 });
 
+const employmentStatusSchema = z.enum(["TETAP", "KONTRAK"], {
+  message: "Status kepegawaian dosen tidak valid.",
+});
+
+const fundingTypeSchema = z.enum(["BEASISWA", "MANDIRI"], {
+  message: "Jenis pembiayaan mahasiswa tidak valid.",
+});
+
 const identifierNumberSchema = z
   .string()
   .trim()
@@ -80,6 +88,7 @@ export const createUserSchema = z.discriminatedUnion("role", [
       identifierType: identifierTypeSchema.optional(),
       identifierNumber: identifierNumberSchema.optional(),
       nidn: nidnSchema.optional(),
+      employmentStatus: employmentStatusSchema.optional(),
     })
     .strict(),
   baseCreate
@@ -90,6 +99,7 @@ export const createUserSchema = z.discriminatedUnion("role", [
       nama: nameSchema,
       prodi: prodiSchema,
       semester: semesterSchema,
+      fundingType: fundingTypeSchema.optional(),
       parentIds: relationIdsSchema.optional(),
     })
     .strict(),
@@ -114,6 +124,8 @@ export const updateUserSchema = z
     identifierType: identifierTypeSchema.nullable().optional(),
     identifierNumber: identifierNumberSchema.nullable().optional(),
     nidn: nidnSchema.optional(),
+    employmentStatus: employmentStatusSchema.optional(),
+    fundingType: fundingTypeSchema.optional(),
     nim: nimSchema.optional(),
     nik: nikSchema.optional(),
     prodi: prodiSchema.optional(),
@@ -131,6 +143,15 @@ export const parentLinkSchema = z
   .object({
     parentId: z.string().trim().min(1, "Orang tua wajib dipilih.").max(64),
     studentId: z.string().trim().min(1, "Mahasiswa wajib dipilih.").max(64),
+    parentName: z.string().trim().max(120).optional(),
+    studentName: z.string().trim().max(120).optional(),
+    confirmRelation: z.boolean().optional(),
+  })
+  .strict();
+
+export const updateStudentFundingSchema = z
+  .object({
+    fundingType: fundingTypeSchema,
   })
   .strict();
 

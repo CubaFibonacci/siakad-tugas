@@ -29,17 +29,6 @@ const roles = [
   { label: "Orang Tua", icon: UserRound },
 ];
 
-const demoAccounts = [
-  { role: "Admin", email: "admin@siakad.test", password: "Admin#2026" },
-  { role: "Dosen", email: "dosen@siakad.test", password: "Dosen#2026" },
-  {
-    role: "Mahasiswa",
-    email: "mahasiswa1@siakad.test",
-    password: "Mhs1#2026",
-  },
-  { role: "Orang Tua", email: "ortu@siakad.test", password: "Ortu#2026" },
-];
-
 const assurances = [
   "Cookie HttpOnly, bukan localStorage",
   "Role diverifikasi ulang ke database",
@@ -47,8 +36,6 @@ const assurances = [
 ];
 
 export default function Home() {
-  const showDemoAccounts = process.env.NODE_ENV !== "production";
-
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper">
       <div
@@ -174,36 +161,6 @@ export default function Home() {
                   Tidak ada pendaftaran publik. Hubungi Admin untuk pembuatan
                   akun dan penautan orang tua.
                 </p>
-
-                {showDemoAccounts ? (
-                  <details className="group mt-4 rounded-xl border-2 border-ink bg-cream p-3.5 shadow-brutal-sm">
-                    <summary className="cursor-pointer list-none text-[11px] font-bold tracking-wider uppercase">
-                      Akun demo lokal
-                      <span className="float-right text-ink/50 group-open:hidden">
-                        +
-                      </span>
-                      <span className="float-right hidden text-ink/50 group-open:inline">
-                        −
-                      </span>
-                    </summary>
-                    <ul className="mt-3 space-y-2">
-                      {demoAccounts.map((account) => (
-                        <li
-                          key={account.email}
-                          className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]"
-                        >
-                          <span className="font-bold">{account.role}</span>
-                          <span className="font-mono text-ink/60">
-                            {account.email}
-                          </span>
-                          <code className="rounded border border-ink/20 bg-white px-1.5 py-0.5 font-mono text-[10px]">
-                            {account.password}
-                          </code>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null}
               </div>
             </Card>
           </section>

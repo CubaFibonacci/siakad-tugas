@@ -24,7 +24,11 @@ const demoAccounts = [
   { role: "Dosen", email: "dosen@siakad.test" },
   { role: "Mahasiswa #1", email: "mahasiswa1@siakad.test" },
   { role: "Mahasiswa #2", email: "mahasiswa2@siakad.test" },
-  { role: "Orang Tua", email: "ortu@siakad.test" },
+  {
+    role: "Orang Tua",
+    email: "ortu@siakad.test",
+    phone: "081234567890",
+  },
 ];
 
 const securityPoints = [
@@ -160,9 +164,16 @@ export default function LoginPage() {
                           className="flex items-center justify-between gap-3 text-xs"
                         >
                           <span className="font-bold">{account.role}</span>
-                          <code className="font-mono text-[11px] text-ink/65">
-                            {account.email}
-                          </code>
+                          <span className="text-right">
+                            <code className="block font-mono text-[11px] text-ink/65">
+                              {account.email}
+                            </code>
+                            {account.phone ? (
+                              <code className="block font-mono text-[10px] text-ink/45">
+                                HP {account.phone}
+                              </code>
+                            ) : null}
+                          </span>
                         </li>
                       ))}
                     </ul>

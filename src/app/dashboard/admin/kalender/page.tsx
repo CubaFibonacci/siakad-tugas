@@ -5,7 +5,7 @@ import { AdminCalendarManager } from "@/components/admin/admin-calendar-manager"
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/session";
-import { getAcademicEvents } from "@/lib/data/admin";
+import { getGlobalAcademicEvents } from "@/lib/data/admin";
 
 export const metadata: Metadata = {
   title: "Kalender Akademik",
@@ -15,7 +15,7 @@ export const instant = false;
 
 export default async function AdminCalendarPage() {
   await requireRole("ADMIN");
-  const events = await getAcademicEvents();
+  const events = await getGlobalAcademicEvents();
 
   return (
     <div>

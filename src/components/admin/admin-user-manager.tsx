@@ -36,7 +36,9 @@ import { apiFetch } from "@/lib/client/api";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
 import type {
   AdminUserRow,
+  LecturerEmploymentStatusValue,
   ParentOption,
+  StudentFundingTypeValue,
   StudentOption,
 } from "@/lib/dto";
 import { formatDate } from "@/lib/format";
@@ -58,6 +60,16 @@ const ROLE_PLURAL: Record<AppRole, string> = {
   ORTU: "orang tua",
 };
 
+const EMPLOYMENT_LABELS: Record<LecturerEmploymentStatusValue, string> = {
+  TETAP: "Dosen tetap",
+  KONTRAK: "Dosen kontrak",
+};
+
+const FUNDING_LABELS: Record<StudentFundingTypeValue, string> = {
+  BEASISWA: "Beasiswa",
+  MANDIRI: "Mandiri",
+};
+
 type FormMode = "create" | "edit" | null;
 type IdentifierChoice = "" | "NIDN" | "NIDK";
 
@@ -69,10 +81,12 @@ type UserFormState = {
   nama: string;
   identifierType: IdentifierChoice;
   identifierNumber: string;
+  employmentStatus: LecturerEmploymentStatusValue;
   nim: string;
   nik: string;
   prodi: string;
   semester: string;
+  fundingType: StudentFundingTypeValue;
   noHp: string;
   parentIds: string[];
   studentIds: string[];
@@ -87,10 +101,12 @@ function emptyForm(role: AppRole = "MAHASISWA"): UserFormState {
     nama: "",
     identifierType: "",
     identifierNumber: "",
+    employmentStatus: "TETAP",
     nim: "",
     nik: "",
     prodi: "",
     semester: "1",
+    fundingType: "MANDIRI",
     noHp: "",
     parentIds: [],
     studentIds: [],
@@ -109,10 +125,12 @@ function formFromUser(user: AdminUserRow): UserFormState {
     identifierType:
       user.lecturer?.identifierType ?? (identifierNumber ? "NIDN" : ""),
     identifierNumber,
+    employmentStatus: user.lecturer?.employmentStatus ?? "TETAP",
     nim: user.student?.nim ?? "",
     nik: user.student?.nik ?? "",
     prodi: user.student?.prodi ?? "",
     semester: user.student ? String(user.student.semester) : "1",
+    fundingType: user.student?.fundingType ?? "MANDIRI",
     noHp: user.parent?.noHp ?? "",
     parentIds: user.student?.parents.map((parent) => parent.id) ?? [],
     studentIds: user.parent?.children.map((child) => child.id) ?? [],
@@ -130,10 +148,10 @@ function displayName(user: AdminUserRow): string {
 
 function roleDetail(user: AdminUserRow): string {
   if (user.student) {
-    return `${user.student.nim} · ${user.student.prodi} · Smt ${user.student.semester}`;
+    return `${user.student.nim} · ${user.student.prodi} · Smt ${user.student.semester} · ${FUNDING_LABELS[user.student.fundingType]}`;
   }
   if (user.lecturer) {
-    return `${user.lecturer.gradeCount} nilai · ${user.lecturer.behaviorCount} catatan perilaku`;
+    return `${EMPLOYMENT_LABELS[user.lecturer.employmentStatus]} · ${user.lecturer.gradeCount} nilai · ${user.lecturer.behaviorCount} catatan perilaku`;
   }
   if (user.parent) {
     return `${user.parent.noHp} · ${user.parent.childCount} anak tertaut`;
@@ -323,6 +341,7 @@ export function AdminUserManager({
         return {
           ...base,
           nama: form.nama.trim(),
+          employmentStatus: form.employmentStatus,
           ...(identifierNumber
             ? { identifierType, identifierNumber }
             : {}),
@@ -336,6 +355,7 @@ export function AdminUserManager({
           nama: form.nama.trim(),
           prodi: form.prodi.trim(),
           semester: Number(form.semester),
+          fundingType: form.fundingType,
           parentIds: form.parentIds,
         };
       case "ORTU":
@@ -375,6 +395,7 @@ export function AdminUserManager({
     switch (form.role) {
       case "DOSEN": {
         body.nama = form.nama.trim();
+        body.employmentStatus = form.employmentStatus;
         const identifierNumber = form.identifierNumber.trim();
 
         if (form.identifierType !== "" && identifierNumber) {
@@ -392,6 +413,7 @@ export function AdminUserManager({
         body.nik = form.nik.trim();
         body.prodi = form.prodi.trim();
         body.semester = Number(form.semester);
+        body.fundingType = form.fundingType;
         body.parentIds = form.parentIds;
         break;
       case "ORTU":
@@ -1077,6 +1099,25 @@ export function AdminUserManager({
                             dosen belum memiliki NIDN/NIDK.
                           </p>
                         </div>
+                        <div className="sm:col-span-2">
+                          <Label htmlFor="user-employment-status">
+                            Status kepegawaian
+                          </Label>
+                          <Select
+                            id="user-employment-status"
+                            value={form.employmentStatus}
+                            onChange={(event) =>
+                              update(
+                                "employmentStatus",
+                                event.target
+                                  .value as LecturerEmploymentStatusValue,
+                              )
+                            }
+                          >
+                            <option value="TETAP">Dosen tetap</option>
+                            <option value="KONTRAK">Dosen kontrak</option>
+                          </Select>
+                        </div>
                       </>
                     ) : null}
 
@@ -1132,6 +1173,24 @@ export function AdminUserManager({
                             }
                             required
                           />
+                        </div>
+                        <div>
+                          <Label htmlFor="user-funding-type">
+                            Jalur pembiayaan
+                          </Label>
+                          <Select
+                            id="user-funding-type"
+                            value={form.fundingType}
+                            onChange={(event) =>
+                              update(
+                                "fundingType",
+                                event.target.value as StudentFundingTypeValue,
+                              )
+                            }
+                          >
+                            <option value="MANDIRI">Mandiri</option>
+                            <option value="BEASISWA">Beasiswa</option>
+                          </Select>
                         </div>
                         <div className="sm:col-span-2">
                           <RelationPicker

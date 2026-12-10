@@ -18,7 +18,7 @@ export function Select({
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="relative">
+    <div className="relative z-0 focus-within:z-20">
       <select className={selectStyles(className)} {...props}>
         {children}
       </select>

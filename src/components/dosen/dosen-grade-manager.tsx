@@ -105,14 +105,34 @@ const DosenGradeForm = memo(function DosenGradeForm({
     () => classes.find((item) => item.id === form.classId) ?? null,
     [classes, form.classId],
   );
-  const availableStudents: StudentOption[] = useMemo(
-    () =>
-      selectedClass && !editing
-        ? selectedClass.students
-        : students,
-    [editing, selectedClass, students],
+  const classStudents = useMemo(
+    () => (selectedClass && !editing ? selectedClass.students : []),
+    [editing, selectedClass],
   );
+  const availableStudents: StudentOption[] = useMemo(() => {
+    if (editing) {
+      return students;
+    }
+
+    // Prioritas: mahasiswa pada kelas terpilih. Bila kelas belum memiliki
+    // enrollment (data lama), tampilkan seluruh mahasiswa yang terkait dengan
+    // dosen agar dropdown tidak kosong.
+    return classStudents.length > 0 ? classStudents : students;
+  }, [classStudents, editing, students]);
   const classMode = classes.length > 0;
+  const attachToClass =
+    classMode &&
+    !editing &&
+    Boolean(selectedClass) &&
+    classStudents.length > 0;
+  const effectiveStudentId = useMemo(
+    () =>
+      form.studentId &&
+      availableStudents.some((student) => student.id === form.studentId)
+        ? form.studentId
+        : (availableStudents[0]?.id ?? ""),
+    [availableStudents, form.studentId],
+  );
 
   useEffect(() => {
     if (!editing || editTrigger === 0) {
@@ -168,7 +188,7 @@ const DosenGradeForm = memo(function DosenGradeForm({
       return;
     }
 
-    if (!editing && !form.studentId) {
+    if (!editing && !effectiveStudentId) {
       onError("Pilih mahasiswa terlebih dahulu.");
       return;
     }
@@ -178,7 +198,7 @@ const DosenGradeForm = memo(function DosenGradeForm({
       return;
     }
 
-    const gradePayload = classMode && !editing
+    const gradePayload = attachToClass
       ? {
           classId: form.classId,
           mataKuliah: selectedClass?.courseNama ?? form.mataKuliah,
@@ -196,7 +216,7 @@ const DosenGradeForm = memo(function DosenGradeForm({
         body: JSON.stringify(
           editing
             ? payload
-            : { ...gradePayload, studentId: form.studentId },
+            : { ...gradePayload, studentId: effectiveStudentId },
         ),
       },
     );
@@ -267,7 +287,8 @@ const DosenGradeForm = memo(function DosenGradeForm({
                   setForm((current) => ({
                     ...current,
                     classId: event.target.value,
-                    studentId: nextClass?.students[0]?.id ?? "",
+                    studentId:
+                      nextClass?.students[0]?.id ?? students[0]?.id ?? "",
                     mataKuliah: nextClass?.courseNama ?? "",
                     semester: String(nextClass?.semester ?? current.semester),
                   }));
@@ -288,18 +309,33 @@ const DosenGradeForm = memo(function DosenGradeForm({
             <Label htmlFor="grade-student">Mahasiswa</Label>
             <Select
               id="grade-student"
-              value={form.studentId}
+              value={effectiveStudentId}
               onChange={(event) => update("studentId", event.target.value)}
-              disabled={Boolean(editing)}
+              disabled={Boolean(editing) || availableStudents.length === 0}
               required
             >
-              <option value="">Pilih mahasiswa</option>
+              <option value="">
+                {availableStudents.length === 0
+                  ? "Belum ada mahasiswa"
+                  : "Pilih mahasiswa"}
+              </option>
               {availableStudents.map((student) => (
                 <option key={student.id} value={student.id}>
                   {student.nama} — {student.nim}
                 </option>
               ))}
             </Select>
+            {availableStudents.length === 0 ? (
+              <p className="mt-1.5 text-[11px] leading-5 text-red-700">
+                Belum ada mahasiswa yang terhubung dengan kelas atau riwayat
+                penilaian Anda. Hubungi Admin untuk melengkapi enrollment.
+              </p>
+            ) : !editing && selectedClass && classStudents.length === 0 ? (
+              <p className="mt-1.5 text-[11px] leading-5 text-ink/55">
+                Kelas ini belum memiliki mahasiswa terdaftar. Nilai akan
+                disimpan tanpa mengaitkan kelas.
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -308,13 +344,13 @@ const DosenGradeForm = memo(function DosenGradeForm({
               ref={firstEditableInputRef}
               id="grade-course"
               value={
-                classMode && !editing
+                attachToClass
                   ? (selectedClass?.courseNama ?? "")
                   : form.mataKuliah
               }
               onChange={(event) => update("mataKuliah", event.target.value)}
               placeholder="Contoh: Basis Data"
-              readOnly={classMode && !editing}
+              readOnly={attachToClass}
               required
             />
           </div>
@@ -342,19 +378,22 @@ const DosenGradeForm = memo(function DosenGradeForm({
                 min={1}
                 max={14}
                 value={
-                  classMode && !editing
+                  attachToClass
                     ? String(selectedClass?.semester ?? form.semester)
                     : form.semester
                 }
                 onChange={(event) => update("semester", event.target.value)}
-                readOnly={classMode && !editing}
+                readOnly={attachToClass}
                 required
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting || availableStudents.length === 0}
+            >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : editing ? (

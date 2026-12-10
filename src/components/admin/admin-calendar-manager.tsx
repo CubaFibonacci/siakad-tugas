@@ -147,10 +147,14 @@ function eventDateLabel(event: AcademicEventRow): string {
 
 export function AdminCalendarManager({
   events,
+  mode = "admin",
 }: {
   events: AcademicEventRow[];
+  mode?: "admin" | "dosen";
 }) {
   const router = useRouter();
+  const isDosen = mode === "dosen";
+  const basePath = isDosen ? "/api/dosen/events" : "/api/admin/events";
   const [view, setView] = useState<MonthState>(() => jakartaMonth());
   const [form, setForm] = useState<EventFormState>(() => emptyForm());
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -162,6 +166,8 @@ export function AdminCalendarManager({
   const editing = editingId
     ? (events.find((event) => event.id === editingId) ?? null)
     : null;
+  const canManage = (event: AcademicEventRow) =>
+    !isDosen || event.lecturerId !== null;
 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, AcademicEventRow[]>();
@@ -306,9 +312,7 @@ export function AdminCalendarManager({
     };
 
     const result = await apiFetch<{ id: string }>(
-      editingId
-        ? `/api/admin/events/${editingId}`
-        : "/api/admin/events",
+      editingId ? `${basePath}/${editingId}` : basePath,
       {
         method: editingId ? "PATCH" : "POST",
         body: JSON.stringify(payload),
@@ -338,7 +342,7 @@ export function AdminCalendarManager({
     setBusyId(event.id);
 
     const result = await apiFetch<{ id: string; deleted: boolean }>(
-      `/api/admin/events/${event.id}`,
+      `${basePath}/${event.id}`,
       { method: "DELETE" },
     );
 
@@ -370,12 +374,18 @@ export function AdminCalendarManager({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <CardTitle>
-                    {editing ? "Edit event" : "Tambah event"}
+                    {editing
+                      ? "Edit event"
+                      : isDosen
+                        ? "Tambah agenda pribadi"
+                        : "Tambah event"}
                   </CardTitle>
                   {editing ? <Badge variant="purple">Mode edit</Badge> : null}
                 </div>
                 <CardDescription>
-                  Event akan tampil pada kalender akademik dan daftar agenda.
+                  {isDosen
+                    ? "Agenda pribadi atau jadwal kelas Anda akan tampil bersama event kampus. Event global hanya dapat diubah Admin."
+                    : "Event akan tampil pada kalender akademik dan daftar agenda."}
                 </CardDescription>
               </div>
               {editing ? (
@@ -497,7 +507,11 @@ export function AdminCalendarManager({
                   ) : (
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   )}
-                  {editing ? "Simpan perubahan" : "Buat event"}
+                  {editing
+                    ? "Simpan perubahan"
+                    : isDosen
+                      ? "Simpan agenda"
+                      : "Buat event"}
                 </Button>
                 {editing ? (
                   <Button
@@ -664,8 +678,10 @@ export function AdminCalendarManager({
             <div>
               <CardTitle>Agenda {monthLabel}</CardTitle>
               <CardDescription>
-                {monthEvents.length} event pada bulan ini. Semua event tersimpan
-                di database dan dapat diedit kapan saja.
+                {monthEvents.length} event pada bulan ini.{" "}
+                {isDosen
+                  ? "Event kampus dikelola Admin, agenda pribadi dapat Anda ubah."
+                  : "Semua event tersimpan di database dan dapat diedit kapan saja."}
               </CardDescription>
             </div>
             <Badge variant="purple">
@@ -679,7 +695,7 @@ export function AdminCalendarManager({
           {monthEvents.length === 0 ? (
             <p className="rounded-xl border-2 border-dashed border-ink/20 bg-cream p-6 text-center text-sm text-ink/50">
               Belum ada event pada bulan ini. Gunakan formulir di atas untuk
-              menambah event.
+              {isDosen ? " menambah agenda." : " menambah event."}
             </p>
           ) : (
             <ul className="grid gap-3 md:grid-cols-2">
@@ -694,51 +710,65 @@ export function AdminCalendarManager({
                         <Badge variant={EVENT_TYPE_BADGE[event.tipe]}>
                           {EVENT_TYPE_LABELS[event.tipe]}
                         </Badge>
+                        {isDosen ? (
+                          event.lecturerId ? (
+                            <Badge variant="lime">Agenda pribadi</Badge>
+                          ) : (
+                            <Badge variant="outline">Event kampus</Badge>
+                          )
+                        ) : null}
                         {editingId === event.id ? (
                           <Badge variant="purple">Mode edit</Badge>
                         ) : null}
                       </div>
                       <p className="mt-2 text-sm font-bold">{event.judul}</p>
+                      {isDosen && event.lecturerNama && event.lecturerId ? (
+                        <p className="mt-0.5 text-[11px] text-ink/45">
+                          oleh {event.lecturerNama}
+                        </p>
+                      ) : null}
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(event)}
-                        aria-label={`Edit event ${event.judul}`}
-                        title="Edit event"
-                        className={buttonStyles({
-                          variant: "outline",
-                          size: "icon",
-                          className: "h-8 w-8 rounded-lg",
-                        })}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeEvent(event)}
-                        disabled={busyId === event.id}
-                        aria-label={`Hapus event ${event.judul}`}
-                        title="Hapus event"
-                        className={buttonStyles({
-                          variant: "danger",
-                          size: "icon",
-                          className: "h-8 w-8 rounded-lg",
-                        })}
-                      >
-                        {busyId === event.id ? (
-                          <Loader2
-                            className="h-3.5 w-3.5 animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Trash2
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    </div>
+                    {canManage(event) ? (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(event)}
+                          aria-label={`Edit event ${event.judul}`}
+                          title="Edit event"
+                          className={buttonStyles({
+                            variant: "outline",
+                            size: "icon",
+                            className: "h-8 w-8 rounded-lg",
+                          })}
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeEvent(event)}
+                          disabled={busyId === event.id}
+                          aria-label={`Hapus event ${event.judul}`}
+                          title="Hapus event"
+                          className={buttonStyles({
+                            variant: "danger",
+                            size: "icon",
+                            className: "h-8 w-8 rounded-lg",
+                          })}
+                        >
+                          {busyId === event.id ? (
+                            <Loader2
+                              className="h-3.5 w-3.5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Trash2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="mt-3 space-y-1.5 text-xs text-ink/60">

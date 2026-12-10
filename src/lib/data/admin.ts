@@ -10,6 +10,7 @@ import type {
   FinanceInvoiceRow,
   ParentLinkData,
   ParentOption,
+  StudentFundingRow,
   StudentOption,
 } from "@/lib/dto";
 import type { AuditAction } from "@/lib/audit/actions";
@@ -42,6 +43,7 @@ export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
           nama: true,
           prodi: true,
           semester: true,
+          fundingType: true,
           _count: { select: { grades: true, behaviorLogs: true } },
           parents: {
             orderBy: { parent: { nama: "asc" } },
@@ -56,6 +58,7 @@ export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
           id: true,
           identifierType: true,
           identifierNumber: true,
+          employmentStatus: true,
           nama: true,
           _count: { select: { grades: true, behaviorLogs: true } },
         },
@@ -91,6 +94,7 @@ export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
           nama: user.student.nama,
           prodi: user.student.prodi,
           semester: user.student.semester,
+          fundingType: user.student.fundingType,
           gradeCount: user.student._count.grades,
           behaviorCount: user.student._count.behaviorLogs,
           parents: user.student.parents.map((link) => link.parent),
@@ -102,6 +106,7 @@ export async function getAdminUsers(role?: AppRole): Promise<AdminUserRow[]> {
           identifierType: user.lecturer.identifierType,
           identifierNumber: user.lecturer.identifierNumber,
           nidn: user.lecturer.identifierNumber,
+          employmentStatus: user.lecturer.employmentStatus,
           nama: user.lecturer.nama,
           gradeCount: user.lecturer._count.grades,
           behaviorCount: user.lecturer._count.behaviorLogs,
@@ -212,24 +217,39 @@ export async function getFinanceInvoices(): Promise<FinanceInvoiceRow[]> {
   }));
 }
 
-export async function getAcademicEvents(): Promise<AcademicEventRow[]> {
-  const events = await prisma.academicEvent.findMany({
-    orderBy: [{ mulai: "asc" }, { judul: "asc" }],
-    select: {
-      id: true,
-      judul: true,
-      deskripsi: true,
-      tipe: true,
-      mulai: true,
-      selesai: true,
-      lokasi: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+const academicEventSelect = {
+  id: true,
+  lecturerId: true,
+  judul: true,
+  deskripsi: true,
+  tipe: true,
+  mulai: true,
+  selesai: true,
+  lokasi: true,
+  createdAt: true,
+  updatedAt: true,
+  lecturer: { select: { nama: true } },
+} as const;
 
-  return events.map((event) => ({
+type AcademicEventQueryRow = {
+  id: string;
+  lecturerId: string | null;
+  judul: string;
+  deskripsi: string | null;
+  tipe: AcademicEventRow["tipe"];
+  mulai: Date;
+  selesai: Date | null;
+  lokasi: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  lecturer: { nama: string } | null;
+};
+
+function mapAcademicEvent(event: AcademicEventQueryRow): AcademicEventRow {
+  return {
     id: event.id,
+    lecturerId: event.lecturerId,
+    lecturerNama: event.lecturer?.nama ?? null,
     judul: event.judul,
     deskripsi: event.deskripsi,
     tipe: event.tipe,
@@ -238,6 +258,76 @@ export async function getAcademicEvents(): Promise<AcademicEventRow[]> {
     lokasi: event.lokasi,
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
+  };
+}
+
+export async function getAcademicEvents(): Promise<AcademicEventRow[]> {
+  const events = await prisma.academicEvent.findMany({
+    orderBy: [{ mulai: "asc" }, { judul: "asc" }],
+    select: academicEventSelect,
+  });
+
+  return events.map(mapAcademicEvent);
+}
+
+export async function getGlobalAcademicEvents(): Promise<AcademicEventRow[]> {
+  const events = await prisma.academicEvent.findMany({
+    where: { lecturerId: null },
+    orderBy: [{ mulai: "asc" }, { judul: "asc" }],
+    select: academicEventSelect,
+  });
+
+  return events.map(mapAcademicEvent);
+}
+
+export async function getAcademicEventsForLecturer(
+  lecturerId: string,
+): Promise<AcademicEventRow[]> {
+  const events = await prisma.academicEvent.findMany({
+    where: {
+      OR: [{ lecturerId: null }, { lecturerId }],
+    },
+    orderBy: [{ mulai: "asc" }, { judul: "asc" }],
+    select: academicEventSelect,
+  });
+
+  return events.map(mapAcademicEvent);
+}
+
+export async function getStudentFundingOverview(): Promise<
+  StudentFundingRow[]
+> {
+  const students = await prisma.student.findMany({
+    orderBy: [{ fundingType: "asc" }, { nama: "asc" }],
+    select: {
+      id: true,
+      nim: true,
+      nama: true,
+      prodi: true,
+      semester: true,
+      fundingType: true,
+      invoices: {
+        select: { jumlah: true, jumlahDibayar: true },
+      },
+    },
+  });
+
+  return students.map((student) => ({
+    id: student.id,
+    nim: student.nim,
+    nama: student.nama,
+    prodi: student.prodi,
+    semester: student.semester,
+    fundingType: student.fundingType,
+    invoiceCount: student.invoices.length,
+    totalTagihan: student.invoices.reduce(
+      (total, invoice) => total + invoice.jumlah,
+      0,
+    ),
+    totalDibayar: student.invoices.reduce(
+      (total, invoice) => total + invoice.jumlahDibayar,
+      0,
+    ),
   }));
 }
 
@@ -254,6 +344,7 @@ export async function getAdminAcademicOverview(
         nama: true,
         prodi: true,
         semester: true,
+        fundingType: true,
         _count: { select: { behaviorLogs: true } },
         parents: {
           select: {
@@ -304,6 +395,7 @@ export async function getAdminAcademicOverview(
       nama: student.nama,
       prodi: student.prodi,
       semester: student.semester,
+      fundingType: student.fundingType,
       gradeCount: studentGrades.length,
       behaviorCount: student._count.behaviorLogs,
       averageScore: metrics.averageScore,

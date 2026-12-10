@@ -23,10 +23,12 @@ const PROFILE_FIELDS = [
   "nama",
   "identifierType",
   "identifierNumber",
+  "employmentStatus",
   "nim",
   "nik",
   "prodi",
   "semester",
+  "fundingType",
   "noHp",
 ] as const;
 
@@ -34,8 +36,8 @@ type ProfileField = (typeof PROFILE_FIELDS)[number];
 
 const ROLE_PROFILE_FIELDS: Record<AppRole, readonly ProfileField[]> = {
   ADMIN: [],
-  DOSEN: ["nama", "identifierType", "identifierNumber"],
-  MAHASISWA: ["nama", "nim", "nik", "prodi", "semester"],
+  DOSEN: ["nama", "identifierType", "identifierNumber", "employmentStatus"],
+  MAHASISWA: ["nama", "nim", "nik", "prodi", "semester", "fundingType"],
   ORTU: ["nama", "noHp"],
 };
 
@@ -211,7 +213,8 @@ export async function PATCH(
       !target.lecturer &&
       (data.nama !== undefined ||
         data.identifierType !== undefined ||
-        data.identifierNumber !== undefined)
+        data.identifierNumber !== undefined ||
+        data.employmentStatus !== undefined)
     ) {
       return jsonError("Profil dosen tidak ditemukan.", 409);
     }
@@ -223,7 +226,8 @@ export async function PATCH(
         data.nim !== undefined ||
         data.nik !== undefined ||
         data.prodi !== undefined ||
-        data.semester !== undefined)
+        data.semester !== undefined ||
+        data.fundingType !== undefined)
     ) {
       return jsonError("Profil mahasiswa tidak ditemukan.", 409);
     }
@@ -316,6 +320,7 @@ export async function PATCH(
                   ? (data.identifierType ?? "NIDN")
                   : null,
                 identifierNumber,
+                employmentStatus: data.employmentStatus ?? "TETAP",
               },
             });
             break;
@@ -329,6 +334,7 @@ export async function PATCH(
                 nama: data.nama ?? "",
                 prodi: data.prodi ?? "",
                 semester: data.semester ?? 1,
+                fundingType: data.fundingType ?? "MANDIRI",
               },
             });
             break;
@@ -351,8 +357,12 @@ export async function PATCH(
               nama?: string;
               identifierType?: "NIDN" | "NIDK" | null;
               identifierNumber?: string | null;
+              employmentStatus?: "TETAP" | "KONTRAK";
             } = {};
             if (data.nama !== undefined) profileData.nama = data.nama;
+            if (data.employmentStatus !== undefined) {
+              profileData.employmentStatus = data.employmentStatus;
+            }
             if (data.identifierNumber !== undefined) {
               profileData.identifierNumber = data.identifierNumber;
               profileData.identifierType =
@@ -378,8 +388,12 @@ export async function PATCH(
               nik?: string;
               prodi?: string;
               semester?: number;
+              fundingType?: "BEASISWA" | "MANDIRI";
             } = {};
             if (data.nama !== undefined) profileData.nama = data.nama;
+            if (data.fundingType !== undefined) {
+              profileData.fundingType = data.fundingType;
+            }
             if (data.nim !== undefined) profileData.nim = data.nim;
             if (data.nik !== undefined) profileData.nik = data.nik;
             if (data.prodi !== undefined) profileData.prodi = data.prodi;

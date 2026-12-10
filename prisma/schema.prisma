@@ -26,6 +26,16 @@ enum LecturerIdentifierType {
   NIDK
 }
 
+enum LecturerEmploymentStatus {
+  TETAP
+  KONTRAK
+}
+
+enum StudentFundingType {
+  BEASISWA
+  MANDIRI
+}
+
 enum InvoiceStatus {
   UNPAID
   PARTIAL
@@ -72,13 +82,14 @@ model User {
 }
 
 model Student {
-  id       String @id @default(cuid())
-  userId   String @unique
-  nim      String @unique
-  nik      String @unique
-  nama     String
-  prodi    String
-  semester Int
+  id          String             @id @default(cuid())
+  userId      String             @unique
+  nim         String             @unique
+  nik         String             @unique
+  nama        String
+  prodi       String
+  semester    Int
+  fundingType StudentFundingType @default(MANDIRI)
 
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   parents      ParentStudent[]
@@ -90,6 +101,7 @@ model Student {
   submissions  Submission[]
 
   @@index([nama])
+  @@index([fundingType])
 }
 
 model Parent {
@@ -115,18 +127,21 @@ model ParentStudent {
 }
 
 model Lecturer {
-  id               String                  @id @default(cuid())
-  userId           String                  @unique
+  id               String                   @id @default(cuid())
+  userId           String                   @unique
   identifierType   LecturerIdentifierType?
-  identifierNumber String?                 @unique
+  identifierNumber String?                  @unique
+  employmentStatus LecturerEmploymentStatus @default(TETAP)
   nama             String
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  grades        Grade[]
-  behaviorLogs  BehaviorLog[]
-  classSections ClassSection[]
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grades         Grade[]
+  behaviorLogs   BehaviorLog[]
+  classSections  ClassSection[]
+  academicEvents AcademicEvent[]
 
   @@index([nama])
+  @@index([employmentStatus])
 }
 
 model UserSession {
@@ -240,6 +255,7 @@ model Attendance {
   id        String           @id @default(cuid())
   classId   String
   studentId String
+  pertemuan Int?
   tanggal   DateTime
   status    AttendanceStatus
   catatan   String?
@@ -249,8 +265,10 @@ model Attendance {
   student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([classId, studentId, tanggal])
+  @@unique([classId, studentId, pertemuan])
   @@index([studentId, tanggal])
   @@index([classId, status])
+  @@index([classId, pertemuan])
 }
 
 model Assignment {
@@ -362,16 +380,20 @@ model FinancePayment {
 }
 
 model AcademicEvent {
-  id        String            @id @default(cuid())
-  judul     String
-  deskripsi String?
-  tipe      AcademicEventType
-  mulai     DateTime
-  selesai   DateTime?
-  lokasi    String?
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  id         String            @id @default(cuid())
+  lecturerId String?
+  judul      String
+  deskripsi  String?
+  tipe       AcademicEventType
+  mulai      DateTime
+  selesai    DateTime?
+  lokasi     String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  lecturer Lecturer? @relation(fields: [lecturerId], references: [id], onDelete: Cascade)
 
   @@index([mulai])
   @@index([tipe, mulai])
+  @@index([lecturerId, mulai])
 }

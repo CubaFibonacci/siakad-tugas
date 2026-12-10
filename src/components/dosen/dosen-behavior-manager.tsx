@@ -103,6 +103,16 @@ const DosenBehaviorForm = memo(function DosenBehaviorForm({
   const formCardRef = useRef<HTMLDivElement>(null);
   const firstEditableInputRef = useRef<HTMLInputElement>(null);
 
+  const effectiveStudentId = useMemo(() => {
+    if (editing) {
+      return editing.studentId;
+    }
+
+    return students.some((student) => student.id === form.studentId)
+      ? form.studentId
+      : (students[0]?.id ?? "");
+  }, [editing, form.studentId, students]);
+
   useEffect(() => {
     if (!editing || editTrigger === 0) {
       return;
@@ -155,7 +165,7 @@ const DosenBehaviorForm = memo(function DosenBehaviorForm({
       deskripsi,
     };
 
-    if (!editing && !form.studentId) {
+    if (!editing && !effectiveStudentId) {
       onError("Pilih mahasiswa terlebih dahulu.");
       return;
     }
@@ -167,7 +177,7 @@ const DosenBehaviorForm = memo(function DosenBehaviorForm({
       {
         method: editing ? "PATCH" : "POST",
         body: JSON.stringify(
-          editing ? payload : { ...payload, studentId: form.studentId },
+          editing ? payload : { ...payload, studentId: effectiveStudentId },
         ),
       },
     );
@@ -235,18 +245,34 @@ const DosenBehaviorForm = memo(function DosenBehaviorForm({
             <Label htmlFor="behavior-student">Mahasiswa</Label>
             <Select
               id="behavior-student"
-              value={form.studentId}
+              value={effectiveStudentId}
               onChange={(event) => update("studentId", event.target.value)}
-              disabled={Boolean(editing)}
+              disabled={Boolean(editing) || students.length === 0}
               required
             >
-              <option value="">Pilih mahasiswa</option>
+              <option value="">
+                {students.length === 0
+                  ? "Belum ada mahasiswa"
+                  : "Pilih mahasiswa"}
+              </option>
+              {editing &&
+              !students.some((student) => student.id === editing.studentId) ? (
+                <option value={editing.studentId}>
+                  {editing.studentNama} — {editing.studentNim}
+                </option>
+              ) : null}
               {students.map((student) => (
                 <option key={student.id} value={student.id}>
                   {student.nama} — {student.nim}
                 </option>
               ))}
             </Select>
+            {!editing && students.length === 0 ? (
+              <p className="mt-1.5 text-[11px] leading-5 text-red-700">
+                Belum ada mahasiswa pada kelas yang Anda ampu. Hubungi Admin
+                untuk melengkapi enrollment.
+              </p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -298,7 +324,10 @@ const DosenBehaviorForm = memo(function DosenBehaviorForm({
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting || (!editing && students.length === 0)}
+            >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : editing ? (

@@ -58,9 +58,24 @@ export function DosenAssignmentManager({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const resolvedClassId = useMemo(() => {
+    if (classId && classes.some((item) => item.id === classId)) {
+      return classId;
+    }
+
+    if (
+      defaultClassId &&
+      classes.some((item) => item.id === defaultClassId)
+    ) {
+      return defaultClassId;
+    }
+
+    return classes[0]?.id ?? "";
+  }, [classId, classes, defaultClassId]);
+
   const selectedClass = useMemo(
-    () => classes.find((item) => item.id === classId) ?? null,
-    [classId, classes],
+    () => classes.find((item) => item.id === resolvedClassId) ?? null,
+    [classes, resolvedClassId],
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -68,8 +83,11 @@ export function DosenAssignmentManager({
     setError(null);
     setSuccess(null);
 
-    if (!classId) {
-      setError("Pilih kelas terlebih dahulu.");
+    if (
+      !resolvedClassId ||
+      !classes.some((item) => item.id === resolvedClassId)
+    ) {
+      setError("Pilih kelas yang valid terlebih dahulu.");
       return;
     }
 
@@ -85,12 +103,17 @@ export function DosenAssignmentManager({
       return;
     }
 
+    if (deadlineDate.getTime() <= Date.now()) {
+      setError("Deadline harus berada di masa mendatang.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     const result = await apiFetch<{ id: string }>("/api/dosen/assignments", {
       method: "POST",
       body: JSON.stringify({
-        classId,
+        classId: resolvedClassId,
         judul: judul.trim(),
         deskripsi: deskripsi.trim() || undefined,
         deadline: deadlineDate.toISOString(),
@@ -126,12 +149,18 @@ export function DosenAssignmentManager({
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {classes.length === 0 ? (
+              <div className="mb-4 rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                Anda belum memiliki kelas yang dapat diberi tugas. Hubungi
+                Admin untuk menetapkan kelas terlebih dahulu.
+              </div>
+            ) : null}
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
                 <Label htmlFor="task-class">Kelas</Label>
                 <Select
                   id="task-class"
-                  value={classId}
+                  value={resolvedClassId}
                   onChange={(event) => setClassId(event.target.value)}
                   required
                 >
@@ -184,7 +213,7 @@ export function DosenAssignmentManager({
                 />
               </div>
 
-              <Button type="submit" disabled={isSubmitting || !classId}>
+              <Button type="submit" disabled={isSubmitting || !resolvedClassId}>
                 {isSubmitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (

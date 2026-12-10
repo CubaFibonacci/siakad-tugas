@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Clock,
   GraduationCap,
+  MessageSquareText,
   NotebookPen,
   ShieldCheck,
 } from "lucide-react";
@@ -45,9 +46,15 @@ const shortcuts = [
   },
   {
     icon: ClipboardList,
-    title: "Nilai & penilaian",
-    description: "Input nilai berbasis kelas dan catatan perilaku.",
+    title: "Input nilai",
+    description: "Input dan perbarui nilai mahasiswa per kelas yang Anda ampu.",
     href: "/dashboard/dosen/nilai",
+  },
+  {
+    icon: MessageSquareText,
+    title: "Catatan perilaku",
+    description: "Catat perilaku positif, pelanggaran, dan sikap mahasiswa.",
+    href: "/dashboard/dosen/perilaku",
   },
   {
     icon: NotebookPen,

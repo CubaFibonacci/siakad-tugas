@@ -31,6 +31,7 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
   const router = useRouter();
   const [parentId, setParentId] = useState(data.parents[0]?.id ?? "");
   const [studentId, setStudentId] = useState("");
+  const [confirmRelation, setConfirmRelation] = useState(false);
   const [query, setQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -38,6 +39,9 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
   const [success, setSuccess] = useState<string | null>(null);
 
   const selectedParent = data.parents.find((parent) => parent.id === parentId);
+  const selectedStudent = data.students.find(
+    (student) => student.id === studentId,
+  );
 
   const filteredParents = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -71,13 +75,29 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
       return;
     }
 
+    if (!selectedParent || !selectedStudent) {
+      setError("Data yang dipilih tidak ditemukan. Muat ulang halaman.");
+      return;
+    }
+
+    if (!confirmRelation) {
+      setError("Centang konfirmasi bahwa relasi orang tua dan mahasiswa sudah benar.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     const result = await apiFetch<{ parentId: string; studentId: string }>(
       "/api/admin/parent-links",
       {
         method: "POST",
-        body: JSON.stringify({ parentId, studentId }),
+        body: JSON.stringify({
+          parentId,
+          studentId,
+          parentName: selectedParent.nama,
+          studentName: selectedStudent.nama,
+          confirmRelation: true,
+        }),
       },
     );
 
@@ -93,6 +113,7 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
       `Tautan ${selectedParent?.nama ?? "orang tua"} ↔ ${student?.nama ?? "mahasiswa"} dibuat.`,
     );
     setStudentId("");
+    setConfirmRelation(false);
     router.refresh();
   }
 
@@ -157,6 +178,7 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
                   onChange={(event) => {
                     setParentId(event.target.value);
                     setStudentId("");
+                    setConfirmRelation(false);
                   }}
                   required
                 >
@@ -174,7 +196,10 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
                 <Select
                   id="link-student"
                   value={studentId}
-                  onChange={(event) => setStudentId(event.target.value)}
+                  onChange={(event) => {
+                    setStudentId(event.target.value);
+                    setConfirmRelation(false);
+                  }}
                   required
                   disabled={!selectedParent || availableStudents.length === 0}
                 >
@@ -215,7 +240,50 @@ export function AdminParentLinkManager({ data }: { data: ParentLinkData }) {
               </div>
             ) : null}
 
-            <Button type="submit" disabled={isSubmitting || !parentId || !studentId}>
+            {selectedParent && selectedStudent ? (
+              <div className="rounded-xl border-2 border-ink bg-lime/25 p-3.5">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide">
+                      Konfirmasi relasi
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-ink/70">
+                      Anda akan menautkan{" "}
+                      <strong>{selectedParent.nama}</strong> (orang tua) dengan{" "}
+                      <strong>{selectedStudent.nama}</strong> (
+                      {selectedStudent.nim}). Pastikan relasi ini benar sebelum
+                      menyimpan.
+                    </p>
+                  </div>
+                </div>
+                <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs font-bold">
+                  <input
+                    type="checkbox"
+                    checked={confirmRelation}
+                    onChange={(event) =>
+                      setConfirmRelation(event.target.checked)
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-2 border-ink accent-brand-strong"
+                  />
+                  Saya sudah memverifikasi bahwa data orang tua dan mahasiswa
+                  ini berpasangan dengan benar.
+                </label>
+              </div>
+            ) : null}
+
+            <Button
+              type="submit"
+              disabled={
+                isSubmitting ||
+                !parentId ||
+                !studentId ||
+                !confirmRelation
+              }
+            >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
